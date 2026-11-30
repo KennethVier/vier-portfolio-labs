@@ -96,6 +96,20 @@ describe('historical cost corrections', () => {
     expect(costs[0].unitCostCentavos).toBe(7500)
   })
 
+  it('refuses an unreviewed legacy branch migration with corrected costs without modifying the original backup', async () => {
+    const { item } = await fixture()
+    await businessService.correctHistoricalCost({
+      saleItemId: item.id, expectedCostCentavos: 5000,
+      correctedCost: '75', reason: 'Corrected old purchase cost',
+    })
+    const backup = JSON.parse(await businessBackupService.exportText())
+    const before = JSON.stringify(backup)
+    const { prepareLegacyImport } = await import('../operations/legacyMigration.js')
+    expect(() => prepareLegacyImport(backup, 'rlm-pesopilot-branch-test')).toThrow(/Historical cost corrections require a reviewed branch migration/)
+    expect(JSON.stringify(backup)).toBe(before)
+    expect((await businessDb.saleItems.get(item.id)).unitCostCentavos).toBe(5000)
+  })
+
   it('rejects invalid or no-op corrections without creating audit events', async () => {
     const { item } = await fixture()
     const before = await businessDb.auditEvents.count()

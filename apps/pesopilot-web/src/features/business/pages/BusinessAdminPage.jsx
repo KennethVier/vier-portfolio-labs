@@ -1,3 +1,5 @@
+import { BranchBackupPanel } from '../operations/BranchBackupPanel.jsx'
+import { Link } from 'react-router-dom'
 import { AutomaticBusinessBackup } from '../components/AutomaticBusinessBackup.jsx'
 import { DailyStock } from '../components/DailyStock.jsx'
 import { ProductPhotoManager } from '../components/ProductPhotoManager.jsx'
@@ -16,6 +18,7 @@ import { useWorkspaceRoute } from '../hooks/useWorkspaceRoute.js'
 
 const headings = {
   inventory: ['Inventory', 'Manage products, receive stock, and record adjustments.'],
+  'legacy-pricing': ['Legacy device pricing', 'Manage selling prices and purchase costs on this browser’s original POS ledger only. This does not change the shared catalog or branch records.'],
   pricing: ['Pricing', 'Manage selling prices and purchase costs on this device.'],
   history: ['Sales Analytics', 'Track revenue and best sellers.'],
   settings: ['Settings / Backup', 'Keep your Business records safe on this device.'],
@@ -37,14 +40,19 @@ export function BusinessAdminPage({ screen }) {
       <ProductPhotoManager products={workspace.products} photos={workspace.photos} uploadPhoto={workspace.uploadPhoto} removePhoto={workspace.removePhoto} disabled={disabled} />
       </details>
     </> : null}
-    {screen === 'pricing' ? <>
+    {(screen === 'legacy-pricing' || screen === 'pricing') ? <>
       <ProductPricing disabled={disabled} products={workspace.products} updatePricing={workspace.updatePricing} />
       <HistoricalCostCorrections disabled={disabled} sales={workspace.sales}
         events={workspace.events} correctHistoricalCost={workspace.correctHistoricalCost} />
     </> : null}
     {screen === 'history' && !disabled ? <SalesHistory sales={workspace.sales} corrections={workspace.events} /> : null}
     {screen === 'settings' ? <>
-      <Card className="space-y-3 p-5"><h2 className="font-heading text-xl font-semibold">Device & data</h2><p className="text-sm text-content-muted">Business data stays in this browser profile and can be erased. Local data and this URL alone do not provide secure account access. There is no authentication or device sync.</p><p className="text-sm text-content-muted">Cash, GCash and Coop Pay are manually recorded payment methods. No external payment settlement is verified.</p></Card>
+      <BranchBackupPanel />
+      <p>Legacy device tools below apply only to this browser’s original POS ledger. Operational branch records use the separate export above.</p>
+      <Link to="/business/legacy-pricing" className="inline-flex min-h-11 items-center underline">Legacy device pricing and historical cost corrections</Link>
+      <Link to="/business/history" className="inline-flex min-h-11 items-center underline">Legacy device sales archive</Link>
+      <Link to="/business/legacy-audit" className="inline-flex min-h-11 items-center underline">Legacy device daily audits</Link>
+      <Card className="space-y-3 p-5"><h2 className="font-heading text-xl font-semibold">Device & data</h2><p className="text-sm text-content-muted">Business data stays in this browser profile and can be erased. Local data and this URL alone do not provide secure account access. Protect this device and its browser profile. Business records are local until sync is configured.</p><p className="text-sm text-content-muted">Cash, GCash and Coop Pay are manually recorded payment methods. No external payment settlement is verified.</p></Card>
       <BusinessBackupPanel refresh={workspace.refresh} disabled={workspace.isLoading} />
       <AutomaticBusinessBackup />
       <Card className="p-5"><h2 className="font-heading text-lg font-semibold">Internal Activity History</h2><p className="mb-3 text-sm text-content-muted">Recent 15 events; not a tamper-proof audit log.</p>

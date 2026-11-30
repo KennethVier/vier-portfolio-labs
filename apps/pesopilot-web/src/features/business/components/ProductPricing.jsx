@@ -6,7 +6,7 @@ import { peso } from './businessPresentation.js'
 
 const amount = (centavos) => centavos === undefined ? '' : (centavos / 100).toFixed(2)
 
-function PricingCard({ product, updatePricing, disabled }) {
+function PricingCard({ product, updatePricing, disabled, shared }) {
   const [draft, setDraft] = useState(null)
   const action = useBusinessAction()
   const { unitPriceCentavos, unitCostCentavos, catalog } = product
@@ -17,7 +17,7 @@ function PricingCard({ product, updatePricing, disabled }) {
     const { expected, price, cost } = draft
     if (await action.run(
       () => updatePricing(product.id, expected, { price, cost: isSet ? undefined : cost }),
-      'Pricing saved on this device.',
+      shared ? 'Shared catalog pricing saved locally; check synchronization status.' : 'Pricing saved on this device.',
     )) setDraft(null)
   }
 
@@ -60,7 +60,7 @@ function PricingCard({ product, updatePricing, disabled }) {
   )
 }
 
-export function ProductPricing({ products, updatePricing, disabled }) {
+export function ProductPricing({ products, updatePricing, disabled, shared = false }) {
   const [search, setSearch] = useState('')
   const terms = search.toLowerCase().trim().split(/\s+/).filter(Boolean)
   const matches = products.filter(({ name, catalog }) => {
@@ -74,8 +74,8 @@ export function ProductPricing({ products, updatePricing, disabled }) {
       <Input label="Find products" type="search" value={search}
         onChange={(event) => setSearch(event.target.value)} />
       {matches.length ? <div className="grid gap-4 md:grid-cols-2">
-        {matches.map((product) => <PricingCard key={product.id} product={product} updatePricing={updatePricing} disabled={disabled} />)}
-      </div> : <p>{products.length ? 'No products match your search.' : 'Add a product in Inventory to manage its pricing.'}</p>}
+        {matches.map((product) => <PricingCard key={product.id} product={product} updatePricing={updatePricing} disabled={disabled} shared={shared} />)}
+      </div> : <p>{products.length ? 'No products match your search.' : shared ? 'Add a product in Products to manage its pricing.' : 'Add a product in Inventory to manage its pricing.'}</p>}
     </section>
   )
 }

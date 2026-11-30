@@ -238,3 +238,83 @@ Applied presentation/documentation differences:
 - No calculation, schema, transaction, dependency or Personal Finance change was required. Existing provisional Reload Qty/consumption assumptions and access/privacy/backup/browser QA gates remain. No acceptance status is marked complete.
 - Follow-up validation executed: `npm run test` PASS (106 files / 1,122 tests, zero failures), `npm run lint` PASS (zero errors / warnings), `npm run build` PASS (921 modules). Existing non-failing React Router/useLayoutEffect notices remain. Real-browser scenarios remain unverified; the earlier browser-host/native-approval blocker was not retested for these copy changes.
 - Follow-up changed-surface security review considered OWASP Top 10:2025 and applicable ASVS 5.0 output-encoding/integrity controls. Text changes preserve React escaping and introduce no persistence, authorization or dependency change; no new finding identified. Dependency scan remains unrun (`npm audit --audit-level=high`).
+
+## Business V2 Phase 1 — development review
+
+Dexie Cloud owns OTP and shared-realm synchronization. Supabase is a server-only recovery target. The existing POS ledger stays local through Phase 1. The repository implementation and staging SQL checks are ready for review. Owner-side realm bootstrap and live two-account acceptance are pending. See [Phase 1 setup, migration and verification](11-V2-Phase-1-Cloud.md).
+
+### Controlled Admin identity transfer
+
+Added an operator-only transfer from the existing developer Admin to the approved business email. User and membership provisioning precede the realm owner write. Repeated execution preserves licenses and existing records. Read-back checks, resumable failure handling and rollback retain developer access. Hosted execution and business OTP are pending.
+
+### First-login authorization race
+
+The account observer now waits for the initial online cloud pull before deciding realm access. Loading, inactive license, access denial and synchronization failure have distinct states. Read-only session diagnostics and retry support live verification. Regression coverage includes transferred Admin login with delayed realm arrival, failed pull, logout during pull and cached offline Admin access. Live business authorization remains pending.
+
+### Sealed schema rejection and stalled initial pull
+
+Added a schema-only owner-side export/compare/import/read-back procedure that retains sealing and existing definitions. Bootstrap now emits schema even when existing identity records need no update. Actual development endpoint reproduced HTTP 422 with an empty-change sync probe. Addon sync-state errors now reach the gate with sanitized diagnostics and a bounded pending-pull wait. Exact hosted table difference and successful authenticated sync require owner-side execution. Both Admin memberships and business realm ownership remain outside this repair.
+
+### Full transport schema diagnostics
+
+The earlier four-table compatibility assertion did not cover the full persisted schema serialized by the addon. Added opt-in development capture of the actual request's schema metadata and a read-only authenticated hosted export comparator. The comparator reports every transmitted entry and can compare prior repair exports. No further schema or membership mutation is proposed until the affected browser capture identifies the difference. Live 422 and Admin access remain blocked.
+
+### Immediate persisted-schema diagnostic
+
+Replaced the timed fetch wrapper with a development-only button that immediately reads the already-open cloud database's merged persisted schema. It mirrors the pinned addon's getSchema primary-key projection and labels the evidence source explicitly. The tests verify no network request or persisted write. The page also reports worker-context booleans. Exact remaining mismatch and hosted success still require the affected browser's snapshot and authenticated export.
+
+### Evidence-supported sealed-schema transport correction
+
+Analyzed the owner's matching four-table hosted comparison. Local-only entries are now reported separately. Controlled real endpoint probes identified rejection of local metadata entries even when unmarked, and rejection when empty yProps arrays are omitted. Added a version-pinned, idempotent addon request-schema compatibility patch that filters local-only entries and normalizes yProps. The committed helper returned HTTP 200 in an empty-change unauthenticated probe. Persisted data, credentials and memberships remain intact. Authenticated business Admin and synthetic-stock acceptance are pending.
+
+### Staff application-user registration and account UI
+
+User confirmed Admin dashboard access. Staff invitation still lacked the independent restricted-admission application-user record. Added idempotent owner-side Staff registration with read-back, preserved licenses and a paginated read-only license audit. Users distinguishes membership and unverified registration, clears successful invitation inputs, preserves failed input, confirms Remove Staff and uses responsive panels. The account header has explicit contrasting styles. Optional owner-side developer-membership removal retains its application user/private data and checks business Admin continuity. No live account mutation or audit was executed from the agent runtime.
+
+### Owner direction and Phase 1 account dropdown — 2026-11-22
+
+The owner now reports successful business Admin and Staff login. Implemented a compact upper-right Account disclosure containing identity, role and Sign out, with keyboard/outside dismissal and touch targets. Shared stock is explicitly a development reference preview with pending/push/pull/completed/offline/error status. Existing Phase 1 navigation and the independent offline POS ledger are preserved.
+
+Verification: **132 files / 1,386 tests**, lint, cloud type checking and configured build pass. Live Supabase staging read-only privilege checks confirm browser roles lack recovery schema/RPC access while `service_role` can execute the observation RPC. Physical-device layout/offline tests, new authenticated Admin-to-Staff snapshot transfer, direct server denial/revocation, end-to-end recovery and owner license audit remain open in the [current acceptance record](11-V2-Phase-1-Cloud.md#current-acceptance-record-and-account-dropdown). No claim that Phase 1 is complete.
+
+Approved Phase 2 direction is recorded in [Branch requirements](12-V2-Phase-2-Branch-Requirements.md): one business/multiple branches, two roles, Admin all-branch supervision, Staff assigned-branch operations, global catalog separated from branch stock/movements, stable branch/actor attribution, server-enforced scoping and non-destructive legacy mapping. Ready for reviewed milestone design after Phase 1 acceptance; no branch ledger, new Staff operational permissions or snapshot-to-POS bridge is implemented. Keep PR #10 draft; no merge or production change.
+
+### Immediate role/branch alignment — Issue #11
+
+The owner explicitly authorized an isolated operational slice now, on the existing `feature/pesopilot-business-v2-role-branch-alignment` branch based on `8e45c6f`. This supersedes the earlier deferral only for Issue #11; it does not close Phase 1 or authorize marketplace/mobile. See [implementation, policy/migration decisions, exact PowerShell and live gates](13-Role-Branch-Alignment.md).
+
+Implemented compact account menu, owner Overview/navigation, assigned Staff workspaces, additive branch-realm transaction/catalog schema, shared accounting planner, real branch receipt/sale/audit projections, idempotency and visible offline oversell conflicts, safe migration dry run/import and separate operational export. The original POS database and Phase 1 cache are preserved. Hosted schema migration and separate-client authenticated acceptance remain owner-side gates; no live ownership/users/license or Supabase staging mutation occurred. The new draft PR must target the Phase 1 branch and remain unmerged.
+
+### Admin onboarding and inventory UX — Issue #11 follow-up
+
+Implemented the owner's product-discoverability feedback on the existing alignment branch/Draft PR #12: saved-state Business Setup checklist, direct Add product guidance, deliberate definition-only import with read-only preview/confirmation and stale/conflict protection, clearer branch/Staff next steps, Staff empty/search/scent/current-quantity/review flows, and contextual connection feedback. Technical migration/backup controls remain available under advanced sections. No schema, authorization or inventory-accounting change.
+
+Verification: **138 files / 1,417 tests pass**, lint, cloud type check and configured build pass. Includes 11 new onboarding checks and the real React/IndexedDB receive ten → sell two → eight regression. See the [UX follow-up and PowerShell verification](13-Role-Branch-Alignment.md#admin-onboarding-and-inventory-ux-follow-up--2026-11-22). Live desktop/iPad, provider-denial and remaining acceptance checks stay open; no merge/deployment or Phase 1 completion claim.
+
+### Branch-record projection blocker and retry verification
+
+Owner's sanitized Chrome trace localizes the `08d68e9` failure to projection after successful reads with valid indexes. Reproduced using the real pinned addon: it replaces requested null ownership with the creator ID, while the old projection rejected non-null ownership. Read compatibility now preserves legitimate provider ownership metadata; new transactions explicitly use the branch business owner while retaining actor attribution. No existing records, memberships or schema are rewritten.
+
+The staged reader preserves redacted exception diagnostics, verified retry waits for local reads, failure suppresses misleading pull-success messages, and valid cached records remain usable after cloud-only failure. Tests retain fail-closed scope/accounting checks and disabled Create Branch on genuine read failure. **140 files / 1,427 tests**, lint, cloud types and configured build pass. See [evidence, preservation limits and exact PowerShell verification](13-Role-Branch-Alignment.md#branch-record-read-blocker-and-verified-retry--2026-11-22). Authenticated page/Muntinlupa/separate-client acceptance remains owner-side; PR #12 stays draft and no merge/deployment occurred.
+
+### Persisted transaction ID round-trip and maintenance separation
+
+The owner's next live report at `37ccb3d` pinpoints `BRANCH_EVENT_ID`; the earlier ownership correction was insufficient. Reproduced the writer's JSON-array-shaped string ID becoming an array through the actual pinned addon's encoder/server-change receiver. A read-only adapter preserves existing keys/data/nested references; retries recognize old string/array and new prefixed IDs. Only identical local aliases of one legacy server key coalesce for reads, without deleting either physical row. Divergent/malformed identities fail closed. Metadata-only ID diagnostics support owner verification; no schema import, reset or membership change.
+
+Normal Admin management exposes a plain Business backup. Legacy ledger preview/import is isolated to an Admin-only explicitly enabled development maintenance route, excluded from production. Preview stays read-only; import requires separate confirmation and never runs automatically. Product definitions remain distinct from stock receipts/ledger migration. See [root cause, preservation and PowerShell/live checks](13-Role-Branch-Alignment.md#persisted-ledger-id-round-trip-blocker--2026-11-22). Authenticated page recovery, two-client stock/sales/audit and remaining Phase 1 gates remain pending. Keep PR #12 and PR #10 open/unmerged.
+
+Repository verification for this follow-up: **142 files / 1,435 tests passed**; lint, cloud type checking and configured production build passed. Production assets exclude the opt-in owner maintenance UI. No live browser success, hosted data mutation, merge or production deployment is claimed.
+
+### Phase 0 is the binding V2 baseline — PR #12 parity correction
+
+The owner explicitly requires additive adaptation of the approved iPad POS, not simplified replacement. The [feature-by-feature audit and matrix](14-Phase-0-V2-Parity.md) compares preview `ca3767d` to alignment and records restored behavior, necessary role/data changes, tests and pending owner gates. Staff regains tawad and multi-scent receiving, using the original modal and branch service; Admin gains operational photos, purchase costs/price editing and reviewed standard product choices. Original mixed sets/payments/confirmation/toasts, COGS snapshots, grouped deliveries, branch morning reminder, audit refresh and seven-day branch backup are connected. No automatic legacy import/history cost backfill or data reset. Phase 0 storage/archive and original tests remain.
+
+Do not mark Phase 0 parity/Phase 1 complete before physical desktop/iPad, actual authenticated branch propagation, Staff server restrictions and owner review of documented differences pass. Operational branch restore remains a reviewed recovery gap; original device restore is preserved. Draft PR #12 stays stacked on PR #10 and unmerged; no production deployment.
+
+Parity correction verification: **146 files / 1,448 tests passed**, lint, cloud type check and configured production build passed. Thirteen new regressions supplement original workflows. Browser inspection was blocked before rendering the isolated local preview; no desktop/iPad or hosted acceptance pass is claimed.
+
+### Exact Phase 0 inventory composition and ready-by-default catalog
+
+Owner-approved follow-up replaces the two Staff receiving forms with the original `InventoryPanel` + `DailyStock`, preserving its product-group dropdown, search, quantity grid, current-stock labels/classes and secondary Correct stock. Branch transaction reason/review/idempotency is retained. The dev business owner automatically initializes only missing approved standard definitions once after a successful pull; a shared catalog marker prevents repeated seeding, conflicts stop for review, and existing custom fields/photos/prices/costs/pools and all physical quantities/history are preserved. Staff reads the same catalog via normal synchronization. Admin Inventory Overview is a searchable/filterable table counted once per branch/pool. See [current policy, regression/parity evidence and PowerShell acceptance](15-Inventory-Phase-0-Alignment.md). No new cloud schema/account/ownership, production change, merge or deployment; authenticated and physical iPad checks stay open.
+
+Inventory follow-up verification: **150 files / 1,460 tests**, lint, cloud types and production build pass. Phase 0 reference DOM/layout comparison passes. Actual iPad pixels/touch and authenticated separate-client catalog/receipt/table checks remain open; no live seed or sync success is claimed from fixture tests.
