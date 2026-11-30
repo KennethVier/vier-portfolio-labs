@@ -9,14 +9,13 @@ consent, database quotas, prices, hosting, or production release.
 
 Owner selected Calm Sky on 2026-11-30. The reviewed blue palette replaces
 Forest Teal on the mobile development branch. Layout, data, workflows and
-semantic success/warning/critical colors remain unchanged. The app name and
-identifiers remain PesoPilot pending a separate naming decision.
+semantic success/warning/critical colors remain unchanged.
 
 The supported mobile and desktop application uses one React design system.
 The original dense financial workstation is refreshed for everyday touch use,
 while retaining the same reliable calculations and local-first model. The
-existing PesoPilot mark and self-hosted Inter, IBM Plex Sans, JetBrains Mono,
-and Material Symbols fonts are retained.
+self-hosted Inter, IBM Plex Sans, JetBrains Mono, and Material Symbols fonts
+are retained. The approved Sulyap brand uses a neutral Calm Sky horizon mark.
 
 This document amends the original visual reference on the mobile branch, not
 the behavior or financial authority of the existing Source of Truth. The
@@ -41,6 +40,28 @@ production baseline remains unchanged until a reviewed release.
 The complete semantic palette remains in `src/styles/theme.css`, so the shared
 components update consistently. Use text and icons as well as color for status.
 No unrequested dark-mode behavior or remote asset/font dependency was introduced.
+
+## Sulyap — visible personal-app identity
+
+Owner selected **Sulyap** (a glimpse) on 2026-11-30. The Personal V1
+app's display name, browser title, home/sidebar wordmark, help/welcome/settings
+copy, native launcher labels, favicon, Apple touch icon, and Android/iOS
+launch and icon assets now use Sulyap. The neutral horizon mark has no
+currency or wallet symbolism; the visible sidebar subtitle is "Personal
+workspace". It is a discreet name and icon, not an app lock or encryption.
+
+- Keep `com.vier.pesopilot.personal`, the OAuth callback scheme and native
+  origins, Dexie database name/version, persisted storage keys, backup format
+  (`app: "PesoPilot"`, filenames and cache directories), AI headers, provider
+  configuration, APIs and service/project identifiers exactly as before.
+  Existing backup validation and import compatibility remain intact.
+- Design source: `public/images/sulyap-mark.svg`; regenerate the native
+  icon and splash PNGs and Apple touch icon using
+  `python scripts/generateSulyapAssets.py` (design-time Python, Pillow,
+  Inkscape only). No application dependency changes.
+- Name availability and platform store acceptance are not yet checked.
+  This is a development-branch identity trial; actual device update and
+  existing-data continuity must be verified before release.
 
 ## Screen changes
 
@@ -72,6 +93,12 @@ No unrequested dark-mode behavior or remote asset/font dependency was introduced
 - Web production bundle and Android/iOS Capacitor asset sync passed. Android APK
   and Xcode native compilation, real-device storage, keyboard, OAuth and Gemini
   end-to-end tests remain pending.
+- Sulyap branding checkpoint: 1,127 tests across 109 files; lint, web
+  production build and both native source syncs passed. Five routes at 390px
+  and 1440px confirmed the Sulyap title, approved Calm Sky theme and
+  navigation, with no document overflow, browser script errors or external
+  requests. Static checks confirmed unchanged DB/backup/auth/API identifiers,
+  valid launcher labels and readable PNG assets.
 - Visual preview is based on actual rendered app screens with synthetic data.
 
 ## Release gates

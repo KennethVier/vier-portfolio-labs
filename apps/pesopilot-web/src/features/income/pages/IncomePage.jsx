@@ -137,7 +137,7 @@ export function IncomePage() {
       <DismissiblePageHelper
         pageKey="income"
         title="Record income first"
-        message="Income anchors your current cutoff. After recording income, PesoPilot can compare spending and savings against the funded cycle."
+        message="Income anchors your current cutoff. After recording income, Sulyap can compare spending and savings against the funded cycle."
       />
 
       {error ? <ErrorState title="Unable to process income" message={error} /> : null}

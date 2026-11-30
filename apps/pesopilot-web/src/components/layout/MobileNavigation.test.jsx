@@ -14,6 +14,18 @@ function renderAt(path, element) {
 }
 
 describe('Responsive navigation', () => {
+  it('uses the neutral Sulyap identity without the legacy finance tagline', () => {
+    const root = renderAt('/dashboard', <Sidebar isMobileOpen />)
+    const drawer = root.querySelector('.pesopilot-mobile-drawer')
+    const brand = drawer.querySelector('[aria-label="Sulyap home"]')
+    expect(brand).not.toBeNull()
+    expect(brand.querySelector('img').getAttribute('src')).toBe('/images/sulyap-mark.svg')
+    expect(brand.textContent).toContain('Sulyap')
+    expect(brand.textContent).toContain('Personal workspace')
+    expect(brand.textContent).not.toContain('PesoPilot')
+    expect(brand.textContent).not.toContain('Personal finance')
+  })
+
   it('exposes the four daily routes and a More control', () => {
     const root = renderAt('/dashboard', <MobileNavigation isMoreOpen={false} />)
     expect([...root.querySelectorAll('a')].map((link) => link.getAttribute('href')))

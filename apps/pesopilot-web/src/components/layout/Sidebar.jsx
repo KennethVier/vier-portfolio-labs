@@ -41,11 +41,11 @@ const mobileItems = [
 
 function Brand() {
   return (
-    <NavLink to="/dashboard" className="flex min-w-0 items-center gap-3 px-2 py-1" aria-label="PesoPilot home">
-      <img src="/images/pesopilot-mark.svg" alt="" className="h-10 w-10 shrink-0 rounded-lg" width="40" height="40" />
+    <NavLink to="/dashboard" className="flex min-w-0 items-center gap-3 px-2 py-1" aria-label="Sulyap home">
+      <img src="/images/sulyap-mark.svg" alt="" className="h-10 w-10 shrink-0 rounded-lg" width="40" height="40" />
       <div className="min-w-0">
-        <p className="font-heading text-xl font-bold tracking-tight text-on-surface">PesoPilot<span className="text-primary">.</span></p>
-        <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-content-muted">Personal finance</p>
+        <p className="font-heading text-xl font-bold tracking-tight text-on-surface">Sulyap<span className="text-primary">.</span></p>
+        <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-content-muted">Personal workspace</p>
       </div>
     </NavLink>
   )

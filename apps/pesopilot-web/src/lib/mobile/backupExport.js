@@ -37,7 +37,7 @@ export async function exportBackupFile(backupData, fileName, {
       encoding: Encoding.UTF8,
       recursive: true,
     })
-    await share.share({ title: 'PesoPilot backup', files: [uri], dialogTitle: 'Save or share backup' })
+    await share.share({ title: 'Sulyap backup', files: [uri], dialogTitle: 'Save or share backup' })
   } finally {
     // The receiving app controls its own copy, if the user elected to share it.
     try { await filesystem.deleteFile({ path, directory: Directory.Cache }) } catch { /* Cache cleanup is best-effort. */ }

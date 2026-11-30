@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Sulyap">
+  <title>Sulyap</title>
+  <rect id="tile" x="0" y="0" width="64" height="64" rx="14" fill="#315C87"/>
+  <g id="glimpse">
+    <path d="M13 35 C21 35 23 23 32 23 S43 35 51 35" fill="none" stroke="#F3F7FB" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M13 43 C21 43 24 34 32 34 S43 43 51 43" fill="none" stroke="#BDD9F1" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="44" cy="19" r="3.5" fill="#DDEBF9"/>
+  </g>
+</svg>

@@ -25,7 +25,7 @@ describe('mobile backup export', () => {
       directory: Directory.Cache,
       path: expect.stringMatching(/^pesopilot-export\/.+backup\.json$/),
     }))
-    expect(io.share.share).toHaveBeenCalledWith(expect.objectContaining({ files: ['file:///private/cache/export.json'] }))
+    expect(io.share.share).toHaveBeenCalledWith(expect.objectContaining({ title: 'Sulyap backup', files: ['file:///private/cache/export.json'] }))
     expect(io.filesystem.deleteFile).toHaveBeenCalledWith({
       path: io.filesystem.writeFile.mock.calls[0][0].path, directory: Directory.Cache,
     })

@@ -408,7 +408,7 @@ export function SalaryCutoffSetupPage() {
                 Cutoff created
               </h2>
               <p className="mt-1 text-sm text-content-muted">
-                Next step: record your income for this cutoff so PesoPilot can
+                Next step: record your income for this cutoff so Sulyap can
                 calculate your cashflow accurately.
               </p>
             </div>

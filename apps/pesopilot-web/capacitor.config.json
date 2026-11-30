@@ -1,6 +1,6 @@
 {
   "appId": "com.vier.pesopilot.personal",
-  "appName": "PesoPilot",
+  "appName": "Sulyap",
   "webDir": "dist",
   "server": {
     "hostname": "localhost",

@@ -46,7 +46,7 @@ const faqs = [
   {
     question: 'Why do KPI totals only show the current cutoff?',
     answer:
-      'PesoPilot treats KPI cards as current-cycle widgets. Ledgers and Reports remain historical so you can still inspect older records.',
+      'Sulyap treats KPI cards as current-cycle widgets. Ledgers and Reports remain historical so you can still inspect older records.',
   },
   {
     question: "Why doesn't deleting a cutoff delete my records?",
@@ -90,11 +90,11 @@ export function HelpPage() {
     <div className="space-y-4">
       <PageHeader
         title="Help Center"
-        description="Learn the cutoff-centric workflow behind PesoPilot."
+        description="Learn the cutoff-centric workflow behind Sulyap."
       />
 
       <SectionCard
-        title="How PesoPilot Works"
+        title="How Sulyap Works"
         description="Follow this sequence to keep current-cycle tracking accurate."
       >
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -178,9 +178,9 @@ export function HelpPage() {
         </div>
       </SectionCard>
 
-      <SectionCard title="About PesoPilot">
+      <SectionCard title="About Sulyap">
         <p className="text-body-sm text-on-surface-variant">
-          PesoPilot is a local-first financial operating system for salary-funded
+          Sulyap is a local-first financial operating system for salary-funded
           spending cycles. MVP data stays in your browser unless you export or
           import a backup from Settings.
         </p>

@@ -546,7 +546,7 @@ export function DashboardPage() {
             message={
               data.currentCutoff
                 ? 'Dashboard summarizes your current salary cutoff. Historical analysis is available in Reports.'
-                : 'PesoPilot needs a salary cutoff before current-cycle dashboard widgets can show meaningful totals.'
+                : 'Sulyap needs a salary cutoff before current-cycle dashboard widgets can show meaningful totals.'
             }
             action={
               data.currentCutoff ? (

@@ -100,9 +100,9 @@ export function Header({ onMenuClick }) {
         </button>
 
         {!showSearch ? (
-          <Link to="/dashboard" className="flex min-w-0 items-center gap-2 lg:hidden" aria-label="PesoPilot dashboard">
-            <img className="h-8 w-8 rounded-lg" src="/images/pesopilot-mark.svg" alt="" />
-            <span className="truncate font-heading text-lg font-bold tracking-tight text-on-surface">PesoPilot<span className="text-primary">.</span></span>
+          <Link to="/dashboard" className="flex min-w-0 items-center gap-2 lg:hidden" aria-label="Sulyap dashboard">
+            <img className="h-8 w-8 rounded-lg" src="/images/sulyap-mark.svg" alt="" />
+            <span className="truncate font-heading text-lg font-bold tracking-tight text-on-surface">Sulyap<span className="text-primary">.</span></span>
           </Link>
         ) : null}
 
@@ -174,7 +174,7 @@ export function Header({ onMenuClick }) {
                       You&apos;re all caught up.
                     </p>
                     <p className="mt-1 text-body-sm text-on-surface-variant">
-                      PesoPilot has no current workflow reminders.
+                      Sulyap has no current workflow reminders.
                     </p>
                   </div>
                 </div>
@@ -234,7 +234,7 @@ export function Header({ onMenuClick }) {
         </button>
 
         <div className="hidden h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-primary-fixed text-xs font-bold text-primary sm:flex">
-          PP
+          S
         </div>
       </div>
     </header>

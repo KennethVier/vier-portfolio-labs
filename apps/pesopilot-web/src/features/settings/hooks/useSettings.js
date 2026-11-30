@@ -165,7 +165,7 @@ export function useSettings() {
       setSettings(resetSettings)
       applyPreferences(resetSettings)
       setActionState({
-        message: 'Local PesoPilot data has been reset.',
+        message: 'Local Sulyap data has been reset.',
         tone: 'success',
       })
       return resetSettings

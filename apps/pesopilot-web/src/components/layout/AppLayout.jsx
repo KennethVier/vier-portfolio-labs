@@ -45,7 +45,7 @@ export function AppLayout({ children }) {
       } catch (defaultsError) {
         if (isMounted) {
           setStartupError(
-            defaultsError.message || 'Unable to prepare local PesoPilot data.',
+            defaultsError.message || 'Unable to prepare local Sulyap data.',
           )
           setStartupStatus('error')
         }
@@ -141,7 +141,7 @@ export function AppLayout({ children }) {
       </PageContainer>
       <MobileNavigation isMoreOpen={isMobileNavOpen} onMoreClick={() => setIsMobileNavOpen(true)} />
       <Modal
-        description="PesoPilot is built around salary-funded spending cycles."
+        description="Sulyap is built around salary-funded spending cycles."
         footer={
           <>
             <Button variant="ghost" onClick={dismissWelcome}>
@@ -155,7 +155,7 @@ export function AppLayout({ children }) {
         isOpen={isWelcomeOpen}
         onClose={dismissWelcome}
         size="md"
-        title="Welcome to PesoPilot"
+        title="Welcome to Sulyap"
       >
         <ol className="space-y-2 rounded border border-outline-variant bg-surface-container-low p-3 text-body-sm text-on-surface-variant">
           <li>1. Create a Salary Cutoff</li>
@@ -167,7 +167,7 @@ export function AppLayout({ children }) {
         </ol>
       </Modal>
       <Modal
-        description="PesoPilot could not find a salary cutoff covering today. Create the current cycle so new income, expenses, savings, dashboard, and cashflow values have the right period."
+        description="Sulyap could not find a salary cutoff covering today. Create the current cycle so new income, expenses, savings, dashboard, and cashflow values have the right period."
         footer={
           <>
             <Button variant="ghost" onClick={dismissCutoffNotice}>
@@ -185,7 +185,7 @@ export function AppLayout({ children }) {
       >
         <div className="rounded border border-outline-variant bg-surface-container-low p-3 text-body-sm text-on-surface-variant">
           Cutoffs are salary-funded cycles. When the current period ends,
-          PesoPilot closes it and activates the planned cutoff that covers today.
+          Sulyap closes it and activates the planned cutoff that covers today.
           If none exists, you will need to create one before current-cycle
           tracking can continue.
         </div>

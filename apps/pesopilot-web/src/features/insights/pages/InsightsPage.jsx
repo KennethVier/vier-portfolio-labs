@@ -103,7 +103,7 @@ export function InsightsPage() {
 
         <EmptyState
           title="No Active Salary Cutoff"
-          message="PesoPilot needs an active salary cutoff before insights can evaluate current-cycle performance."
+          message="Sulyap needs an active salary cutoff before insights can evaluate current-cycle performance."
           action={
             <div className="flex flex-wrap items-center gap-4">
               <Link
