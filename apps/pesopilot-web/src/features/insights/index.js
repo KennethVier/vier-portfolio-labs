@@ -135,3 +135,11 @@ export {
   summaryHistoryService,
   SUMMARY_HISTORY_TYPES,
 } from './services/summaryHistoryService.js'
+export {
+  AI_SUMMARY_ERROR_CODES,
+  AiSummaryError,
+  aiSummaryService,
+  createAiSummaryService,
+} from './services/aiSummaryService.js'
+export { useAiSummary } from './hooks/useAiSummary.js'
+export { AiSummaryCard } from './components/AiSummaryCard.jsx'

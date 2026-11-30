@@ -1,0 +1,211 @@
+{
+  "richCutoffRequest": {
+    "context": {
+      "version": "1.0.0",
+      "scope": "current_cutoff",
+      "sourceTimestamps": {
+        "insights": "2026-10-18T10:00:00.000Z",
+        "recommendations": "2026-10-18T10:00:05.000Z",
+        "summary": "2026-10-18T10:00:10.000Z"
+      },
+      "financialSummary": {
+        "version": "1.0.0",
+        "scope": "current_cutoff",
+        "generatedAt": "2026-10-18T10:00:10.000Z",
+        "metadata": {
+          "summaryId": "summary-cutoff-2026-10-a",
+          "summaryType": "cutoff",
+          "engineVersion": "1.0.0",
+          "narrativeVersion": "1.0.0",
+          "templateVersion": "1.0.0",
+          "language": "en",
+          "currency": "PHP"
+        },
+        "state": "ready",
+        "sections": [
+          {
+            "type": "overview",
+            "title": "Current Cutoff Summary",
+            "paragraphs": [
+              {
+                "key": "position_cashflow",
+                "text": "You have ₱13,600.34 remaining for this cutoff after ₱6,400.12 in expenses and ₱5,000.00 in savings.",
+                "horizon": "current",
+                "relatedInsights": [
+                  "cashflow",
+                  "savings"
+                ],
+                "relatedRecommendations": [
+                  "rec-maintain-savings"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "recommendations": [
+        {
+          "id": "rec-maintain-savings",
+          "domain": "savings",
+          "actionKey": "maintain_savings",
+          "title": "Maintain Emergency Reserve",
+          "explanation": "Savings rate is 20% of recorded cutoff income.",
+          "severity": "positive",
+          "priority": 1,
+          "rank": 1,
+          "evidence": [
+            "Savings Rate: 20%",
+            "Total Savings: ₱5,000.00"
+          ],
+          "sourceRuleIds": [
+            "rule-savings-rate"
+          ]
+        }
+      ],
+      "insights": {
+        "health": null,
+        "income": {
+          "totalIncome": 25000.46,
+          "incomeCount": 1,
+          "averageIncome": 25000.46,
+          "trend": "No Data",
+          "previousCutoffComparison": "No Data",
+          "missingIncome": false,
+          "stability": "Insufficient History"
+        },
+        "expenses": {
+          "totalExpenses": 6400.12,
+          "expenseCount": 1,
+          "dailySpendingRate": 1066.69,
+          "currentPeriodDays": 15,
+          "topSpendingCategory": "Food (100%)",
+          "trend": "No Data",
+          "increase": null,
+          "decrease": null
+        },
+        "savings": {
+          "totalSavings": 5000,
+          "savingsCount": 1,
+          "averageContribution": 5000,
+          "savingsRate": 20,
+          "trend": "No Data",
+          "previousCutoffComparison": "No Data",
+          "contributionFrequency": "1 contribution(s), 0.47/week",
+          "consistency": "Insufficient History"
+        },
+        "goals": null,
+        "cashflow": {
+          "remainingCash": 13600.34,
+          "netCashflow": 18600.34,
+          "position": "Positive",
+          "spendingPace": "On Pace (1066.69/day)",
+          "incomeCoverage": 219.3,
+          "savingsCoverage": 372.01,
+          "stability": "Stable"
+        },
+        "cutoff": {
+          "currentCutoff": "Synthetic Active Cutoff (2026-10-01 to 2026-10-15)",
+          "previousCutoffComparison": null,
+          "averageComparison": null,
+          "trend": null
+        }
+      },
+      "conversationContext": null,
+      "memoryContext": null
+    }
+  },
+  "noDataCutoffRequest": {
+    "context": {
+      "version": "1.0.0",
+      "scope": "current_cutoff",
+      "sourceTimestamps": {
+        "insights": "2026-10-18T11:00:00.000Z",
+        "recommendations": "2026-10-18T11:00:05.000Z",
+        "summary": "2026-10-18T11:00:10.000Z"
+      },
+      "financialSummary": {
+        "version": "1.0.0",
+        "scope": "current_cutoff",
+        "generatedAt": "2026-10-18T11:00:10.000Z",
+        "metadata": {
+          "summaryId": "summary-cutoff-empty",
+          "summaryType": "cutoff",
+          "engineVersion": "1.0.0",
+          "narrativeVersion": "1.0.0",
+          "templateVersion": "1.0.0",
+          "language": "en",
+          "currency": "PHP"
+        },
+        "state": "partial",
+        "sections": [
+          {
+            "type": "overview",
+            "title": "Limited Cutoff Data",
+            "paragraphs": [
+              {
+                "key": "p1",
+                "text": "Cashflow metrics are unavailable until cutoff income and expenses are recorded.",
+                "horizon": "current",
+                "relatedInsights": [
+                  "cashflow"
+                ],
+                "relatedRecommendations": []
+              }
+            ]
+          }
+        ]
+      },
+      "recommendations": [],
+      "insights": {
+        "health": null,
+        "income": {
+          "totalIncome": 0,
+          "incomeCount": 0,
+          "averageIncome": 0,
+          "trend": "No Data",
+          "previousCutoffComparison": "No Data",
+          "missingIncome": true,
+          "stability": "No Data"
+        },
+        "expenses": {
+          "totalExpenses": 0,
+          "expenseCount": 0,
+          "dailySpendingRate": 0,
+          "currentPeriodDays": 15,
+          "topSpendingCategory": null,
+          "trend": "No Data",
+          "increase": null,
+          "decrease": null
+        },
+        "savings": {
+          "totalSavings": 0,
+          "savingsCount": 0,
+          "averageContribution": 0,
+          "savingsRate": null,
+          "trend": "No Data",
+          "previousCutoffComparison": "No Data",
+          "contributionFrequency": "0 contribution(s), 0/week",
+          "consistency": "No Data"
+        },
+        "goals": null,
+        "cashflow": {
+          "remainingCash": null,
+          "netCashflow": null,
+          "position": "No Data",
+          "spendingPace": "No Data",
+          "incomeCoverage": null,
+          "savingsCoverage": null,
+          "stability": "No Data"
+        },
+        "cutoff": {
+          "currentCutoff": "Synthetic Empty Cutoff (2026-10-01 to 2026-10-15)",
+          "previousCutoffComparison": null,
+          "averageComparison": null,
+          "trend": null
+        }
+      },
+      "conversationContext": null,
+      "memoryContext": null
+    }
+  }
+}

@@ -5,7 +5,7 @@ export const SAVINGS_GOAL_STATUSES = ['active', 'completed', 'paused', 'archived
 
 const optionalAmount = z.preprocess(
   (value) => (value === '' || value === undefined || value === null ? null : value),
-  z.coerce.number().positive('Target amount must be greater than zero').nullable(),
+  z.union([z.null(), z.coerce.number().positive('Target amount must be greater than zero')]),
 )
 
 const optionalString = z.preprocess(
@@ -18,10 +18,10 @@ export const savingsGoalSchema = z.object({
   targetAmount: optionalAmount,
   targetDate: optionalString,
   priority: z.enum(SAVINGS_GOAL_PRIORITIES, {
-    errorMap: () => ({ message: 'Priority is required' }),
+    error: 'Priority is required',
   }),
   status: z.enum(SAVINGS_GOAL_STATUSES, {
-    errorMap: () => ({ message: 'Status is required' }),
+    error: 'Status is required',
   }),
   note: optionalString,
 })

@@ -4,6 +4,7 @@ import com.vier.pesopilot.ai.constant.AiApiConstants;
 import com.vier.pesopilot.ai.dto.AiExplanationRequest;
 import com.vier.pesopilot.ai.dto.AiExplanationResponse;
 import com.vier.pesopilot.ai.execution.AiExecutionCommand;
+import com.vier.pesopilot.ai.execution.AiExecutionMetadata;
 import com.vier.pesopilot.ai.execution.AiExecutionPort;
 import com.vier.pesopilot.ai.execution.AiExecutionResult;
 import com.vier.pesopilot.ai.validation.AiRequestContractValidator;
@@ -19,8 +20,7 @@ public class DefaultAiGateway implements AiGateway {
     public DefaultAiGateway(
             AiExecutionPort executionPort,
             RequestIdGenerator requestIdGenerator,
-            AiRequestContractValidator contractValidator
-    ) {
+            AiRequestContractValidator contractValidator) {
         this.executionPort = executionPort;
         this.requestIdGenerator = requestIdGenerator;
         this.contractValidator = contractValidator;
@@ -28,21 +28,31 @@ public class DefaultAiGateway implements AiGateway {
 
     @Override
     public AiExplanationResponse generateExplanation(AiExplanationRequest request) {
+        return generateExplanation(request, AiExecutionMetadata.empty());
+    }
+
+    @Override
+    public AiExplanationResponse generateExplanation(
+            AiExplanationRequest request,
+            AiExecutionMetadata metadata) {
+        // D-4: Enforce availability, authentication, and consent before deep contract
+        // validation
+        executionPort.preflight(metadata);
+
         contractValidator.validate(request.context());
 
         String requestId = requestIdGenerator.generate();
         AiExecutionCommand command = new AiExecutionCommand(
                 requestId,
                 AiApiConstants.WORKFLOW_TEMPLATE_ID,
-                request.context()
-        );
+                request.context(),
+                metadata);
 
         AiExecutionResult result = executionPort.execute(command);
 
         return new AiExplanationResponse(
                 result.requestId(),
                 result.explanation(),
-                result.generatedAt()
-        );
+                result.generatedAt());
     }
 }

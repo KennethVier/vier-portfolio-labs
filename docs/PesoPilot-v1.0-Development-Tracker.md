@@ -5251,29 +5251,108 @@ This is a code checkpoint, not full MVP release certification. Keep the existing
 
 ---
 
+# Batch 2 — End-to-End AI Summary Integration (Gemini Migration) and Release Hardening
+
+Status: ✅ BATCH 2 OFFLINE IMPLEMENTATION AUDIT PASSED (Live Model Verification & Production Release Gates Pending)
+
+Implementation date: 2026-11-30
+Offline acceptance date: 2026-11-30
+Branch: `pesopilot-dev`
+Base checkpoint: `d38ab4a1b22593b81beae93254d7d68f3d3a2927`
+Architectural Decision: ADR-014
+
+## Verified scope
+
+- [x] Replaced active local loopback Ollama inference with backend-proxied Google Gemini REST API (`POST /api/v1/ai/explanations`) using Spring Boot 4 built-in `RestClient` (`HttpClient.Redirect.NEVER`, official HTTPS `generativelanguage.googleapis.com` host validation) and server-side `x-goog-api-key` authentication (zero new Maven or npm dependencies).
+- [x] Model-aware Gemini REST contract (`D-1`, `D-2`, `D-3`): configurable server-side `GEMINI_MODEL` (`gemini-4-hydrogen` default with `GEMINI_THINKING_LEVEL=LOW` and `GEMINI_MAX_OUTPUT_TOKENS=2048`; explicit cost-efficient alternative `gemini-3.5-flash-lite`; zero silent fallback), model-aware UPPERCASE `thinkingLevel` validation (rejecting Hydrogen+`MINIMAL` and Flash-Lite+`XHIGH`), omitted deprecated `temperature` for Gemini 3.5+/4, strict `finishReason == "STOP"` enforcement (`MAX_TOKENS` rejected with HTTP `502`), and complete billable `usageMetadata` token accounting (`thoughtsTokenCount`, `totalTokenCount`, `cachedContentTokenCount`, `toolUsePromptTokenCount`, `serviceTier`).
+- [x] HTTP external-inference isolation, standalone non-web benchmark & hard HTTP body limit (`F-3` VERIFIED RESOLVED, `D-4`): Normal Spring Boot web application (`PesoPilotServiceApplication`, `AiConfig`, `GeminiModelValidator.validateHttpServingPolicy`, `ProviderBackedAiExecutionPort`) unconditionally disables all external Gemini destinations (`UnavailableAiExecutionPort` / HTTP `503`) regardless of environment variables, CORS origins, loopback client IPs, reverse proxies, or forwarding headers (keeping only explicitly enabled loopback mocked providers for automated tests and local mocked browser UAT). Live `S1`–`S8` model evaluation is isolated into the dedicated non-web `SyntheticBenchmarkCli` (`WebApplicationType.NONE`, zero HTTP server/port, explicit `--run-synthetic-benchmark` required, `--dry-run` supported, restricted strictly to `SyntheticFixtureCatalog`). `AiGatewayPreflightFilter` enforces declared `Content-Length` (`413`), availability (`503`), bounded gateway token (`401`), explicit consent (`403`), and actual byte-counted bounded stream reading (`413`, covering `Transfer-Encoding: chunked` and `Content-Length: -1`) BEFORE Jackson deserialization.
+- [x] Bounded single-JVM usage controls & independent backend scope stripping (`F-2`, `D-5`): `AiUsageGuard` enforces atomic admission ordering, expired-key eviction, and `maxTrackedClients=256` fail-closed capacity (volatile single-process controls; not a guaranteed monetary billing cap). `FinancialSummaryPromptBuilder` independently strips prohibited `goal`/`goals`/`health` recommendations and nested summary paragraphs on direct API calls.
+- [x] Secure local browser dev access (`F-1`): loopback-only Vite `apply: 'serve'` middleware (`devAiProxy.js`) injects Node-side `PESOPILOT_DEV_GATEWAY_TOKEN` (never `VITE_*`), requires exact normalized loopback `Host`/`Origin` agreement + `Sec-Fetch-Site: same-origin` (`403`), strips untrusted caller gateway token headers, fails closed (`503`) if missing, rejects upstream 3xx redirects (`502`), enforces a 131,072-byte streamed upstream response cap (`502`) and 25s total deadline (`504`), and is excluded from production builds/previews.
+- [x] Stale-summary invalidation, data fidelity & session-wide consent hardening (`E-1`, `E-2`, `E-3`, `E-4`): `useAiSummary.js` computes deterministic financial-context identity (`computeAiSummaryContextKey`) clearing stale explanations/errors and aborting superseded requests on data/cutoff/consent changes without resetting on equivalent rerenders; `promptContextNormalizer.js` maps cashflow `No Data` placeholders to `null` while preserving genuine `0`/negative/positive balances and explicit `PHP` currency; `settingsStore.js` + `settingsService.js` + `useCloudAiConsent.js` enforce a shared session-wide revocation override (`cloudAiSessionRevoked` + `sessionStorage`) surviving component unmounts, navigation between Insights and Settings, and store refreshes; `SettingsPage.jsx` enforces strict `cloudAiConsent === true`.
+- [x] Narrow `.gitignore` exceptions (`J-1`) expose `apps/pesopilot-web/.env.example` and `services/pesopilot-service/.env.example` while real `.env*` secret files remain ignored.
+- [x] Preserved Phase 11B Ollama modules & regression suites and fail-closed SSE streaming (`503`).
+- [x] **Offline Acceptance Evidence (`BATCH 2 OFFLINE IMPLEMENTATION AUDIT PASSED`):**
+  - Final independent acceptance audit passed; `F-3` isolation verified resolved; all prior actionable offline findings independently verified resolved; `F-4` remains an approved `MEDIUM` dependency-hardening deferral.
+  - Frontend: `1,108` tests passed across `105` test files; ESLint `0` errors / `0` warnings; Vite production build PASS.
+  - Backend: `76` tests passed across `17` test classes; Maven `clean package` PASS; `git diff --check` PASS.
+  - Standalone synthetic benchmark dry-run: all `8` scenarios (`S1`–`S8`) verified in non-web `--dry-run` mode (`S1`–`S6`, `S8` succeeded against mock adapter; `S7` blocked before provider invocation); **zero live Gemini API requests executed**.
+- [x] **Live Synthetic Model Benchmark Completed (One-Time Authorized Run — Authorization Exhausted):**
+  - Executed `S1`–`S8` (`SyntheticFixtureCatalog v1.0.0`, `14/14` external attempts succeeded, `S7` blocked locally on both models, total estimated API cost `$0.063025` — estimated only, distinct from confirmed Google Cloud billing).
+  - Selected **`gemini-3.5-flash-lite`** (`MINIMAL`, avg `1,115 ms`, est. `$0.005668`) as recommended default (~4.46× faster, ~90.1% lower estimated cost vs `gemini-4-hydrogen` `LOW` at avg `4,972 ms`, est. `$0.057357`), retaining `gemini-4-hydrogen` as a supported configurable alternative with zero silent fallback.
+  - Applied targeted post-benchmark semantic prompt clarifications (category concentration vs overall expense trend, elapsed spending pace vs full cutoff period, `missingIncome=true` / `savingsRate=null` semantics) and UTF-8 CLI stdout output handling.
+- [x] **Production Security Foundation Implemented (Mocked/Local Verification — F-3 Hard Lock Retained):**
+  - Backend cryptographic Supabase JWT authentication (`SupabaseJwtAuthenticator` + `SecurityConfig` + Spring Security OAuth2 Resource Server `NimbusJwtDecoder`): enforces asymmetric `ES256`/`RS256` JWKS verification, issuer, audience, `exp`/`nbf`, non-empty `sub`, owner-only `AI_ALLOWED_SUBJECTS` allowlist (`403` for non-allowlisted users), rejection of dev static tokens on production routes, and `Cache-Control: no-store` on all AI responses prior to body deserialization.
+  - Persistent PostgreSQL transactional quota & integer microdollar accounting (`PersistentAiQuotaGuard`, `AiPricingCatalog`, `V1__create_ai_quota_tables.sql`, `V2__configure_ai_quota_roles_and_rls.sql`): atomic per-user concurrency (`1`), RPM (`3`), daily requests (`10`), global daily (`$0.10` / `100,000` microdollars) & monthly (`$1.00` / `1,000,000` microdollars) ceilings, idempotent post-call settlement, no automatic refund of unknown/timeout outcomes, fail-closed (`503`) on DB or pricing unavailability, RLS default-deny + `REVOKE ALL` from `PUBLIC`/`anon`/`authenticated`, and zero financial data stored in PostgreSQL.
+  - Frontend optional Supabase Google OAuth PKCE (`supabaseClient.js`, `useCloudAiAuth.js`) + minimal sign-in/sign-out/session-expiry UI in Settings & `AiSummaryCard` + volatile local-only explanation cache & request deduplication (`aiSummaryCache.js`) cleared on revocation/logout/expiry; all offline local-first personal finance features remain 100% independent without an account.
+  - Safe F-4 dependency hardening (`npm audit fix` without `--force`): resolved `follow-redirects` (prod high), `happy-dom` (dev high), and `postcss-selector-parser` (dev moderate), reducing advisories from `12 -> 9` total (`4 -> 3` prod); breaking major migrations (`zod` v4, `react-router-dom` v7, `vitest` v5 / `vite` v8) documented with impact assessment.
+  - Updated verification baseline: Frontend `1,111` tests across `106` files + ESLint `0` errors + Vite build PASS; Backend `87` tests across `19` classes + Maven `clean package` PASS (local H2 `MODE=PostgreSQL` quota tests; real distributed multi-instance PostgreSQL concurrency requires live Supabase verification); **zero live Gemini API requests executed**; **F-3 external HTTP hard lock unconditionally active**.
+- [x] **Final Production Security Verification Passed (Real Local PostgreSQL 16 + Zod v4.6.7 — F-3 Hard Lock Retained):**
+  - Fixed PostgreSQL RLS policy defect in `V2__configure_ai_quota_roles_and_rls.sql`: added narrowly scoped `SELECT`, `INSERT`, and `UPDATE` RLS policies exclusively `TO pesopilot_ai_service` (no `DELETE` policy, no `BYPASSRLS`, no superuser, no table ownership; `PUBLIC`, `anon`, and `authenticated` remain default-deny).
+  - Hardened `PersistentAiQuotaGuard.java`: replaced check-then-insert with PostgreSQL race-safe `INSERT ... ON CONFLICT DO NOTHING` (preventing `25P02` transaction aborts under concurrent row creation) and caught `TransactionException` alongside `DataAccessException` so unreachable/closed pools fail closed with HTTP `503`.
+  - Hardened `SupabaseJwtAuthenticator.java`: added explicit required `exp` claim validator (`jwt.getExpiresAt() != null`) alongside signature, `ES256`/`RS256` algorithm allowlist, `iss`, `aud`, `nbf`, `sub`, and `AI_ALLOWED_SUBJECTS`.
+  - **Real Local PostgreSQL 16 Verification (`RealPostgresQuotaAndRlsIntegrationTest`, disposable `postgres:16-alpine` container, restricted `pesopilot_ai_login` role):** `3/3` tests PASSED — verified RLS & role privilege boundaries (`anon`/`authenticated` denied; `pesopilot_ai_login` denied `DELETE`/`TRUNCATE`/`ALTER TABLE`), 8-thread concurrent reservations across 2 separate Hikari pools & instances (`1` admitted, `7` rejected, `0` transaction aborts), idempotent double-settlement (`550` microdollars), restart persistence, lease recovery without refund, unknown-outcome retention, and fail-closed `503` on closed pool.
+  - **F-4 Focused Zod v4 Migration:** Upgraded `zod` to `^4.6.7` across all 6 form schemas (`expenseSchema.js`, `expenseInboxSchema.js`, `incomeSchema.js`, `cutoffSchema.js`, `savingsSchema.js`, `savingsGoalSchema.js`); **0 high/critical production vulnerabilities remain** (`npm audit --omit=dev`: `2` moderate `react-router` advisories only; total `npm audit`: `8`).
+  - **Updated Verification Baseline:** Frontend `1,111` tests across `106` files + ESLint `0` errors + Vite build PASS; Backend `87` offline/H2 tests across `19` classes + `3` real PostgreSQL 16 tests (`90` total executed); **zero live Gemini API calls**; **F-3 external HTTP hard lock unconditionally active**.
+- [x] **Dedicated PesoPilot Personal Supabase Infrastructure & OAuth Owner Enrollment Verified (`pesopilot-personal-v1` / `tuhxxptutymzxkrthdre`):**
+  - Dedicated Personal Finance Supabase project provisioned (`tuhxxptutymzxkrthdre`), completely independent of Business V2.
+  - Public `ES256` JWKS endpoint verified (`https://tuhxxptutymzxkrthdre.supabase.co/auth/v1/.well-known/jwks.json`, `kid: afbde6b2-9fe7-4a5f-bca6-2649226999fe`).
+  - Google OAuth PKCE owner enrollment succeeded (`AI_ALLOWED_SUBJECTS=4b6b4288-393b-413e-b780-5bc9f99b1248`); production & localhost redirects configured.
+  - Quota migrations `V1` and `V2` applied; restricted role `pesopilot_ai_login` inheriting `pesopilot_ai_service` verified with SSL enforcement and rollback-only SQL smoke tests; all 4 quota tables empty.
+- [x] **Live Supabase PostgreSQL JDBC TLS Verification Passed (`aws-1-ap-southeast-1.pooler.supabase.com:5432`):**
+  - Connected over TLS using `sslmode=verify-full` and official Supabase root CA (`prod-ca-2021.crt`) as restricted role `pesopilot_ai_login.tuhxxptutymzxkrthdre` inheriting `pesopilot_ai_service`.
+  - All 4 quota tables (`ai_quota_reservations`, `ai_budget_ledger`, `ai_user_rate_state`, `ai_user_concurrency_locks`) passed rollback-only `INSERT`, `SELECT`, `UPDATE`, and RLS verification.
+  - `DELETE`, `TRUNCATE`, `auth.users` read, privilege escalation (`SET ROLE postgres`), and DDL (`ALTER TABLE`) were all denied.
+  - Clean rollback independently verified; all 4 quota tables contain `0` records.
+- [x] **Render Docker Packaging & Local Container Smoke Verification:**
+  - Added multi-stage Java 21 `services/pesopilot-service/Dockerfile` (non-root `pesopilot` user, `-XX:MaxRAMPercentage=75.0`), `.dockerignore`, and `server.port=${PORT:8080}` in `application.properties`.
+- [x] **F-4 Dependency Security Hardening Complete (0 Production & 0 Development Vulnerabilities):**
+  - Applied smallest compatible security-patched upgrades without `--force`: `follow-redirects`, `happy-dom`, `postcss-selector-parser`, `zod@^4.6.7` (across all 6 form schemas), `react-router-dom@^7.18.7`, `vite@^6.4.6`, `@vitejs/plugin-react@^4.7.0`, and `vitest@^4.1.12` (eliminating `tinypool`, `@vitest/mocker`, `esbuild`, and `react-router` advisories).
+  - Verified `npm audit --omit=dev`: **`0` vulnerabilities**; `npm audit`: **`0` vulnerabilities**; backend Spring Boot `4.0.6` / Spring Security `7.0.5` / Tomcat `11.0.21` / PostgreSQL JDBC `42.7.10` / Nimbus JOSE JWT `10.4` on current patched releases.
+- [x] **Backend Dependency Security Closure & ADR-015 Controlled Activation Gate Implemented:**
+  - Upgraded backend Maven dependencies to Spring Boot `4.0.10` (`Spring Security 7.0.9` patching `CVE-2026-41003`, `Jackson 3.1.8`), `Tomcat 11.0.29` (clustering, `EncryptInterceptor`, and cluster TLS-PSK verified unused and disabled), and `PostgreSQL JDBC 42.7.15` (patching `CVE-2026-134841`–`CVE-2026-134848`), retaining `Nimbus JOSE JWT 10.4` and `HikariCP 7.0.2`.
+  - Implemented ADR-015 controlled external-inference activation gate (`AI_ALLOW_PRODUCTION_EXTERNAL_INFERENCE=false` default) requiring all 14 fail-closed prerequisites simultaneously (`GeminiModelValidator.validateHttpServingPolicy`, `AiConfig`, `SupabaseJwtAuthenticator` with required `exp`/`iat` and optional `nbf`).
+  - Updated `AiPricingCatalog` with official Nov 30, 2026 Standard paid-tier pricing for `gemini-3.5-flash-lite` (`$0.30/1M` input, `$2.50/1M` output including thinking) while keeping `AI_ENABLED=false`, `AI_ALLOW_PRODUCTION_EXTERNAL_INFERENCE=false`, `AI_SYNTHETIC_ONLY=true`, and `AI_QUOTA_PRICING_CONFIGURED=false` by default.
+  - Documented Google Standard Paid-Tier data-use conditions (non-training, limited abuse retention, Contributor-tier exclusion, advisory-only intended use) in `PesoPilot-v1.0-Decision-Log.md` (ADR-015).
+- [x] **Owner Authorization Confirmed (Release Checkpoint):**
+  - Gemini Standard Paid Tier 1+ confirmed with Contributor data sharing disabled.
+  - Approved application-enforced AI limits: `3` req/min, `10` req/day, `1` concurrent request, `$0.10` daily ceiling (`100000` microdollars), `$1.00` monthly ceiling (`1000000` microdollars), owner-only access (`4b6b4288-393b-413e-b780-5bc9f99b1248`).
+  - Production defaults remain disabled (`AI_ENABLED=false`, `AI_ALLOW_PRODUCTION_EXTERNAL_INFERENCE=false`, `AI_SYNTHETIC_ONLY=true`, `AI_QUOTA_PRICING_CONFIGURED=false`).
+- [ ] Single combined Batch 1 + Batch 2 PR review & merge from `pesopilot-dev` to `master`, Render/Vercel secret provisioning, deployment, and post-deploy browser UAT.
+
+### Dependency Hardening Backlog Checkpoint (F-4 — MEDIUM Severity Approved Deferral / Pre-Production Release Gate)
+
+Recorded without running `npm audit fix` or modifying lockfiles during Batch 2 remediation (approved MEDIUM-severity deferral for dedicated maintenance PR before production release):
+- `npm audit --audit-level=high` (all dependencies in `apps/pesopilot-web`): **12 vulnerabilities** (6 moderate, 4 high, 2 critical)
+  - Dev-only toolchain: `tinypool` (2 critical — via `vitest`), `happy-dom` (1 high), `@vitest/mocker` / `esbuild` / `vite` / `postcss-selector-parser` (moderate).
+- `npm audit --omit=dev --audit-level=high` (production dependencies in `apps/pesopilot-web`): **4 vulnerabilities** (2 moderate, 2 high)
+  - Production packages: `follow-redirects` (`1.16.0 - 1.16.1`, high), `zod` (`<4.6.6`, high), `react-router` / `react-router-dom` (`6.0.0 - 7.17.0`, moderate).
+- **Release Gate:** Production dependency vulnerabilities (`follow-redirects`, `zod`, `react-router-dom`) and dev-toolchain advisories must be remediated in a dedicated dependency maintenance PR or formally risk-accepted before production release promotion.
+
+---
+
 # MVP Release Checklist
 
 Before MVP Release:
 
-[ ] All phases complete
+[ ] All phases complete (Phases 0–13 implemented; Batch 2 offline implementation audit PASSED — awaiting owner-authorized live Tier 1 synthetic benchmark, production gateway auth, distributed quota enforcement, F-4 MEDIUM dependency hardening, browser UAT, and deployment)
 
-[ ] Documentation updated
+[x] Documentation updated (ADR-014, AI/Backend/Frontend Architecture, Security & Privacy, Deployment, Model Evaluation, and Tracker updated)
 
-[ ] No critical bugs
+[ ] No critical bugs (1,108 frontend tests across 105 files, 76 backend tests across 17 classes passing; 0 lint errors — checkbox intentionally left unchecked pending independent verification acceptance)
 
-[ ] Dashboard < 2 seconds
+[x] Dashboard < 2 seconds (Verified: 48.42ms max run across 5 consecutive benchmark runs in `dashboardBenchmark.test.js`)
 
-[ ] Cashflow verified
+[x] Cashflow verified (Verified: deterministic calculations in `cashflowEngine.test.js` & `cashflowMetrics.test.js`)
 
-[ ] Forecast verified
+[x] Forecast verified (Verified: deterministic burn rate & payday projection in `forecastEngine.test.js` & `forecastExplanationService.test.js`)
 
-[ ] Budget shock verified
+[x] Budget shock verified (Verified: deterministic ordinal risk rules in `budgetShockService.test.js` & ADR-013)
 
-[ ] Offline mode verified
+[ ] Offline mode verified (Local storage & calculations operate offline via IndexedDB; PWA service worker offline reload requires browser UAT in production environment)
 
-[ ] Build passes
+[x] Build passes (Verified: Vite production build succeeded in 5.36s; Maven `clean package` succeeded in 20.45s)
 
-[ ] Deployment verified
+[ ] Deployment verified (Awaiting independent verification, F-4 dependency hardening, reviewed PR merge, production deployment to Vercel/Render, and live smoke testing)
 
 ---
 

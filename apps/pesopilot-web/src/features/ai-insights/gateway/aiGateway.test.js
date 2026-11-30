@@ -45,15 +45,36 @@ describe('aiGateway', () => {
   })
 
   it('throws an error if context is null, undefined, or not an object', async () => {
-    await expect(aiGateway.requestExplanation(null)).rejects.toThrow(
-      'requestExplanation requires a valid context object.'
-    )
-    await expect(aiGateway.requestExplanation('invalid')).rejects.toThrow(
-      'requestExplanation requires a valid context object.'
-    )
+    await expect(
+      aiGateway.requestExplanation(null, { cloudAiConsent: true }),
+    ).rejects.toThrow('requestExplanation requires a valid context object.')
+    await expect(
+      aiGateway.requestExplanation('invalid', { cloudAiConsent: true }),
+    ).rejects.toThrow('requestExplanation requires a valid context object.')
   })
 
-  it('calls apiClient.post with canonical path /api/v1/ai/explanations and wraps context', async () => {
+  it('fails closed without calling apiClient when explicit cloudAiConsent is missing or false', async () => {
+    const postSpy = vi.spyOn(apiClient, 'post')
+
+    await expect(
+      aiGateway.requestExplanation({ version: '1.0.0' }),
+    ).rejects.toMatchObject({
+      code: 'CONSENT_REQUIRED',
+      status: 403,
+    })
+
+    await expect(
+      aiGateway.requestExplanation({ version: '1.0.0' }, { cloudAiConsent: false }),
+    ).rejects.toMatchObject({
+      code: 'CONSENT_REQUIRED',
+      status: 403,
+    })
+
+    expect(postSpy).not.toHaveBeenCalled()
+    postSpy.mockRestore()
+  })
+
+  it('calls apiClient.post with canonical path /api/v1/ai/explanations, consent header, and wrapped context', async () => {
     const postSpy = vi.spyOn(apiClient, 'post').mockResolvedValueOnce({
       data: {
         success: true,
@@ -66,13 +87,26 @@ describe('aiGateway', () => {
       },
     })
 
+    const controller = new AbortController()
     const sampleContext = { version: '1.0.0', scope: 'monthly' }
-    const result = await aiGateway.requestExplanation(sampleContext)
+    const result = await aiGateway.requestExplanation(sampleContext, {
+      cloudAiConsent: true,
+      signal: controller.signal,
+      timeoutMs: 15000,
+    })
 
     expect(postSpy).toHaveBeenCalledTimes(1)
-    expect(postSpy).toHaveBeenCalledWith('/api/v1/ai/explanations', {
-      context: sampleContext,
-    })
+    expect(postSpy).toHaveBeenCalledWith(
+      '/api/v1/ai/explanations',
+      { context: sampleContext },
+      {
+        headers: {
+          'X-PesoPilot-Cloud-Ai-Consent': 'true',
+        },
+        signal: controller.signal,
+        timeout: 15000,
+      },
+    )
     expect(result).toEqual({
       requestId: 'test-req-123',
       explanation: 'Sample financial explanation.',
@@ -95,8 +129,11 @@ describe('aiGateway', () => {
     })
 
     await expect(
-      aiGateway.requestExplanation({ version: '1.0.0' })
-    ).rejects.toThrow('AI execution service is currently unavailable')
+      aiGateway.requestExplanation({ version: '1.0.0' }, { cloudAiConsent: true }),
+    ).rejects.toMatchObject({
+      message: 'AI execution service is currently unavailable',
+      status: 503,
+    })
 
     postSpy.mockRestore()
   })
@@ -119,7 +156,9 @@ describe('aiGateway', () => {
       },
     })
 
-    await expect(aiGateway.requestExplanation(sampleContext)).resolves.toBeDefined()
+    await expect(
+      aiGateway.requestExplanation(sampleContext, { cloudAiConsent: true }),
+    ).resolves.toBeDefined()
     postSpy.mockRestore()
   })
 })

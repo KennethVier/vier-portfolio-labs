@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { HeaderProvider } from '@/components/layout/HeaderContent.jsx'
 import { clearDatabase } from '@/lib/db/devTools.js'
 import { db } from '@/lib/db/dexie.js'
-import { APPROVED_STORE_NAMES } from '@/lib/db/schema.js'
+import { APPROVED_STORE_NAMES, DEFAULT_SETTINGS_ID } from '@/lib/db/schema.js'
 import { seedDatabase } from '@/lib/db/seed.js'
 
 import { useSettingsStore } from '@/app/settingsStore.js'
@@ -646,6 +646,44 @@ describe('SettingsPage Finding 4 — Import Confirmation Summary', () => {
       spy.mockRestore()
       storeSpy.mockRestore()
     }
+  })
+
+  it('defaults Cloud AI consent to disabled and persists explicit opt-in and revocation', async () => {
+    await act(async () => {
+      root.render(
+        <MemoryRouter>
+          <HeaderProvider>
+            <SettingsPage />
+          </HeaderProvider>
+        </MemoryRouter>,
+      )
+    })
+
+    const toggleButton = container.querySelector('#cloud-ai-consent-toggle')
+    expect(toggleButton).not.toBeNull()
+    expect(container.textContent).toContain('Rules Only (Offline)')
+    expect(toggleButton.textContent).toContain('Enable Cloud AI Consent')
+
+    await act(async () => {
+      toggleButton.click()
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    })
+
+    expect(container.textContent).toContain('Cloud AI Consent Active')
+    expect(container.querySelector('#cloud-ai-consent-toggle').textContent).toContain(
+      'Revoke Cloud AI Consent',
+    )
+    expect((await db.settings.get(DEFAULT_SETTINGS_ID)).cloudAiConsent).toBe(true)
+    expect((await db.settings.get(DEFAULT_SETTINGS_ID)).aiMode).toBe('cloud_ai')
+
+    await act(async () => {
+      container.querySelector('#cloud-ai-consent-toggle').click()
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    })
+
+    expect(container.textContent).toContain('Rules Only (Offline)')
+    expect((await db.settings.get(DEFAULT_SETTINGS_ID)).cloudAiConsent).toBe(false)
+    expect((await db.settings.get(DEFAULT_SETTINGS_ID)).aiMode).toBe('rules_only')
   })
 
 })

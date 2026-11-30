@@ -23,8 +23,7 @@ const optionalPayday = z.preprocess((value) => {
 const money = (message) =>
   z.coerce
     .number({
-      invalid_type_error: message,
-      required_error: message,
+      error: message,
     })
     .min(0, message)
 
@@ -32,7 +31,7 @@ export const cutoffSchema = z
   .object({
     name: requiredString('Name is required'),
     type: z.enum(CUTOFF_TYPE_VALUES, {
-      errorMap: () => ({ message: 'Type is required' }),
+      error: 'Type is required',
     }),
     payday1: optionalPayday,
     payday2: optionalPayday,
@@ -41,14 +40,14 @@ export const cutoffSchema = z
     endDate: optionalDateString,
     expectedIncome: money('Expected income must be zero or greater'),
     status: z.enum(CUTOFF_STATUS_VALUES, {
-      errorMap: () => ({ message: 'Status is required' }),
+      error: 'Status is required',
     }),
   })
   .superRefine((cutoff, context) => {
     if (cutoff.type === 'semi_monthly') {
       if (!cutoff.payday1) {
         context.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: 'Payday 1 is required',
           path: ['payday1'],
         })
@@ -56,7 +55,7 @@ export const cutoffSchema = z
 
       if (!cutoff.payday2) {
         context.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: 'Payday 2 is required',
           path: ['payday2'],
         })
@@ -64,7 +63,7 @@ export const cutoffSchema = z
 
       if (cutoff.payday1 && cutoff.payday2 && cutoff.payday1 >= cutoff.payday2) {
         context.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: 'Payday 1 must be less than Payday 2',
           path: ['payday2'],
         })
@@ -73,7 +72,7 @@ export const cutoffSchema = z
 
     if (cutoff.type === 'monthly' && !cutoff.payday1) {
       context.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'Payday is required',
         path: ['payday1'],
       })
@@ -82,7 +81,7 @@ export const cutoffSchema = z
     if (cutoff.type === 'custom') {
       if (!cutoff.startDate) {
         context.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: 'Start date is required',
           path: ['startDate'],
         })
@@ -90,7 +89,7 @@ export const cutoffSchema = z
 
       if (!cutoff.endDate) {
         context.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: 'End date is required',
           path: ['endDate'],
         })
@@ -98,7 +97,7 @@ export const cutoffSchema = z
 
       if (cutoff.startDate && cutoff.endDate && cutoff.endDate < cutoff.startDate) {
         context.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: 'End date must be on or after start date',
           path: ['endDate'],
         })

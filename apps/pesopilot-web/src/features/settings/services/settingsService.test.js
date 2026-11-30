@@ -2394,3 +2394,50 @@ describe('Committed import synchronization regressions', () => {
     expect(await snapshotAllStores()).toEqual({ ...before, expenses: [replacement] })
   })
 })
+
+describe('Strict Cloud AI consent normalization regressions (E-4)', () => {
+  it.each([
+    ['string "false"', 'false'],
+    ['string "true"', 'true'],
+    ['string "0"', '0'],
+    ['string "1"', '1'],
+    ['number 0', 0],
+    ['number 1', 1],
+    ['null', null],
+    ['undefined', undefined],
+    ['plain object', {}],
+  ])('normalizes non-boolean cloudAiConsent (%s) strictly to false and rules_only', (_label, rawValue) => {
+    const normalized = normalizeSettings({
+      cloudAiConsent: rawValue,
+      aiMode: 'cloud_ai',
+    })
+    expect(normalized.cloudAiConsent).toBe(false)
+    expect(normalized.aiMode).toBe('rules_only')
+  })
+
+  it('normalizes exact boolean true cloudAiConsent cleanly while keeping aiMode coherent', () => {
+    const normalized = normalizeSettings({
+      cloudAiConsent: true,
+      aiMode: 'cloud_ai',
+    })
+    expect(normalized.cloudAiConsent).toBe(true)
+    expect(normalized.aiMode).toBe('cloud_ai')
+  })
+
+  it('rejects stringified "false" / "true" cloudAiConsent imported via backup without enabling cloud AI', async () => {
+    await seedDatabase()
+    const backup = await settingsService.buildBackupData()
+    backup.stores.settings = [
+      {
+        ...backup.stores.settings[0],
+        cloudAiConsent: 'false',
+        aiMode: 'cloud_ai',
+      },
+    ]
+
+    await settingsService.importBackupData(backup)
+    const restored = await settingsService.loadSettings()
+    expect(restored.cloudAiConsent).toBe(false)
+    expect(restored.aiMode).toBe('rules_only')
+  })
+})

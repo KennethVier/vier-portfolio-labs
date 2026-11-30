@@ -31,6 +31,10 @@ export const SETTINGS_OPTIONS = {
     { label: 'Compact', value: 'compact' },
     { label: 'Comfortable', value: 'comfortable' },
   ],
+  aiModes: [
+    { label: 'Rules Only (Offline)', value: 'rules_only' },
+    { label: 'Cloud AI (Google Gemini)', value: 'cloud_ai' },
+  ],
 }
 
 export const SETTINGS_BACKUP_VERSION = 1
@@ -77,6 +81,14 @@ export function normalizeSettings(settings = {}) {
     id: DEFAULT_SETTINGS_ID,
   }
 
+  // E-4: Strict boolean consent check — strings ("true"/"false"), numbers (1/0),
+  // null, undefined, and objects must never grant cloud AI consent.
+  const cloudAiConsent = normalized.cloudAiConsent === true
+  const rawAiMode = normalized.aiMode ?? 'rules_only'
+  const validAiModes = ['rules_only', 'cloud_ai']
+  const aiMode =
+    cloudAiConsent && validAiModes.includes(rawAiMode) ? rawAiMode : 'rules_only'
+
   return {
     ...normalized,
     currency: pickValid('currency', normalized.currency),
@@ -85,9 +97,9 @@ export function normalizeSettings(settings = {}) {
     theme: pickValid('theme', normalized.theme),
     density: pickValid('density', normalized.density),
     locale: normalized.locale ?? 'en-PH',
-    aiMode: normalized.aiMode ?? 'rules_only',
+    aiMode,
     salaryMode: normalized.salaryMode ?? 'semi_monthly',
-    cloudAiConsent: Boolean(normalized.cloudAiConsent),
+    cloudAiConsent,
   }
 }
 
@@ -110,10 +122,20 @@ async function ensureSettings() {
 export async function loadSettings() {
   const settings = await ensureSettings()
   useSettingsStore.getState().setSettings(settings)
-  return settings
+  return useSettingsStore.getState().settings ?? settings
 }
 
 export async function updateSettings(changes) {
+  const hasConsentChange =
+    changes !== null &&
+    typeof changes === 'object' &&
+    Object.prototype.hasOwnProperty.call(changes, 'cloudAiConsent')
+
+  if (hasConsentChange && changes.cloudAiConsent !== true) {
+    // E-3: Immediately enforce fail-closed session-wide revocation before waiting on IndexedDB.
+    useSettingsStore.getState().markCloudAiSessionRevoked()
+  }
+
   const existingSettings = await ensureSettings()
   const settings = normalizeSettings({
     ...existingSettings,
@@ -123,8 +145,14 @@ export async function updateSettings(changes) {
   })
 
   await settingsRepository.upsertSettings(settings)
+
+  if (hasConsentChange && changes.cloudAiConsent === true && settings.cloudAiConsent === true) {
+    // Only a confirmed persisted explicit user opt-in may clear an active session revocation override.
+    useSettingsStore.getState().clearCloudAiSessionRevoked()
+  }
+
   useSettingsStore.getState().setSettings(settings)
-  return settings
+  return useSettingsStore.getState().settings ?? settings
 }
 
 export function applyThemePreference(theme, target = globalThis.document) {
@@ -387,8 +415,8 @@ export async function importBackupData(backupData, options = {}) {
     mode === IMPORT_MODES.FULL
       ? APPROVED_STORE_NAMES
       : (rawSelected || Object.keys(backupData.stores)).filter((storeName) =>
-          APPROVED_STORE_NAMES.includes(storeName),
-        )
+        APPROVED_STORE_NAMES.includes(storeName),
+      )
 
   const targetTables = targetStoreNames.map((name) => db.table(name))
 

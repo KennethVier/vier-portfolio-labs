@@ -1093,6 +1093,23 @@ No business features should be implemented in Phase 0.
 
 ---
 
+# Batch 2 Frontend AI Summary & Consent Contract (ADR-014)
+
+* **API URL Normalization & Local Dev Proxy (`src/lib/api/client.js`, `devAiProxy.js`, `vite.config.js`):** Standardizes `VITE_API_BASE_URL` to backend origin without trailing `/api` (empty string for same-origin local dev proxy) and strips legacy trailing `/api` suffixes automatically so `/api/health` and `/api/v1/ai/explanations` never produce `/api/api/...`. Local browser access to the authenticated backend uses a loopback-only Vite `apply: 'serve'` middleware (`devAiProxy.js`) that injects Node-side `PESOPILOT_DEV_GATEWAY_TOKEN` (never `VITE_*`), requires exact normalized loopback `Host`/`Origin` agreement + `Sec-Fetch-Site: same-origin` (`403`), fails closed on missing token (`503`), rejects upstream 3xx redirects (`502`), bounds streamed upstream responses to 131,072 bytes (`502`), and enforces a 25-second total deadline (`504`).
+* **Gateway Boundary (`src/features/ai-insights/gateway/aiGateway.js` & `promptContextNormalizer.js`):**
+  * Deterministically flattens real `InsightBundle` structures into canonical flat `AiPromptContextDto` v1.0.0 primitives without mutating source records; maps `No Data` cashflow placeholders to `null` while preserving genuine `0`, negative, and positive balances; preserves authoritative `PHP` currency metadata without relabeling to `USD`.
+  * Excludes raw notes, Phase 14+ goals, Phase 16+ health scores, conversation history, and memory from cloud transmission.
+  * Fails closed unless explicit `cloudAiConsent === true` is supplied, and sends header `X-PesoPilot-Cloud-Ai-Consent: true`.
+* **Summary Service, Hook & Pure UI (`src/features/insights/...`, `src/features/settings/hooks/useCloudAiConsent.js`):**
+  * `aiSummaryService.js` enforces active cutoff, non-empty summary, explicit consent, online check, input/response/financial-guidance guardrails, and read-only execution.
+  * `useAiSummary.js` computes a deterministic financial-context identity (`computeAiSummaryContextKey`) covering cutoff, summary, insights, recommendations, data availability, and currency; whenever context changes or consent is revoked, it clears stale explanations/errors, aborts superseded requests (`AbortController`), and invalidates sequence IDs without auto-triggering AI or resetting on equivalent rerenders.
+  * `useCloudAiConsent.js` and `settingsStore.js` / `settingsService.js` own consent loading, opt-in, and session-wide revocation override (`cloudAiSessionRevoked` in Zustand + best-effort `sessionStorage`), ensuring failed persistence never restores stale consent across component unmounts, navigation between Insights and Settings, or store refreshes until an explicit persisted user opt-in succeeds; `AiSummaryCard.jsx` remains a pure presentation component with zero direct service/store imports.
+* **Settings Integration (`src/features/settings/pages/SettingsPage.jsx` & `settingsService.js`):**
+  * Exposes `AI & Privacy` section persisting `cloudAiConsent` and `aiMode` in Dexie (`rules_only` default; strict `cloudAiConsent === true` normalization rejecting `"true"`, `"false"`, `1`, `0`, `null`, objects).
+* **Preserved Phase 11B Modules:** Existing `ai-insights/providers/ollama/*` modules and regression tests remain intact as historical local-provider architecture, no longer wired to active Batch 2 UI flows.
+
+---
+
 # Approval Rule
 
 This document is approved only if it remains aligned with:

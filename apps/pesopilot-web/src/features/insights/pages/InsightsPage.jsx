@@ -8,12 +8,16 @@ import {
   StatCard,
   StatusBadge,
 } from '@/components/dashboard'
+import { useSettingsStore } from '@/app/settingsStore.js'
 import { useHeader } from '@/components/layout/headerContext.js'
 import { EmptyState } from '@/components/ui/EmptyState.jsx'
 import { ErrorState } from '@/components/ui/ErrorState.jsx'
 import { LoadingState } from '@/components/ui/LoadingState.jsx'
+import { useCloudAiConsent } from '@/features/settings/hooks/useCloudAiConsent.js'
+import { useCloudAiAuth } from '@/features/auth/useCloudAiAuth.js'
 
 import { useInsights } from '../hooks/useInsights.js'
+import { AiSummaryCard } from '../components/AiSummaryCard.jsx'
 import {
   filterSummarySectionsByHorizon,
   formatGeneratedAt,
@@ -34,6 +38,15 @@ export function InsightsPage() {
   const [selectedHorizon, setSelectedHorizon] = useState('all')
   const { error, insights, loading } = useInsights()
   const { resetHeaderConfig, setHeaderConfig } = useHeader()
+  const displayCurrency = useSettingsStore((state) => state.settings?.currency ?? 'PHP')
+  const {
+    cloudAiConsent,
+    consentError,
+    enableCloudAiConsent,
+    isUpdatingConsent,
+    revokeCloudAiConsent,
+  } = useCloudAiConsent()
+  const cloudAiAuth = useCloudAiAuth()
 
   useEffect(() => {
     setHeaderConfig({
@@ -324,7 +337,23 @@ export function InsightsPage() {
         )}
       </SectionCard>
 
-      {/* 5. Priority Recommendations (Correction 4, 5, 6) */}
+      {/* 5. Executive AI Summary */}
+      <AiSummaryCard
+        cloudAiAuth={cloudAiAuth}
+        cloudAiConsent={cloudAiConsent}
+        consentError={consentError}
+        currency={displayCurrency}
+        currentCutoff={currentCutoff}
+        financialSummary={insights.summary}
+        insightBundle={insights}
+        isSummaryEmpty={isSummaryEmpty}
+        isUpdatingConsent={isUpdatingConsent}
+        onEnableConsent={enableCloudAiConsent}
+        onRevokeConsent={revokeCloudAiConsent}
+        recommendationBundle={insights.recommendationBundle || { recommendations }}
+      />
+
+      {/* 6. Priority Recommendations (Correction 4, 5, 6) */}
       <SectionCard
         title="Priority Recommendations"
         description="Deterministic action sequence generated for your active cutoff cycle."
@@ -433,7 +462,7 @@ export function InsightsPage() {
         )}
       </SectionCard>
 
-      {/* 6. Domain Insight Deep Dive (Correction 12 & 13) */}
+      {/* 7. Domain Insight Deep Dive (Correction 12 & 13) */}
       <SectionCard
         title="Domain Intelligence Deep Dive"
         description="Comprehensive evaluations across cashflow, income, spending, savings, and multi-cutoff trends."

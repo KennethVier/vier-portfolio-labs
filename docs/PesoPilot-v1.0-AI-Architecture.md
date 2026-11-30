@@ -2337,6 +2337,19 @@ Phase: Cross-Phase Architecture Direction
 
 ---
 
+# Batch 2 Active Provider Implementation — Google Gemini Gateway (ADR-014)
+
+* **Active Cloud Provider:** Google Gemini API via Spring Boot `POST /api/v1/ai/explanations` (`AiGatewayPreflightFilter` -> `AiExplanationController` -> `DefaultAiGateway` -> `ProviderBackedAiExecutionPort` -> `AiProviderAdapter` -> `GeminiProviderAdapter` using Spring Boot 4 `RestClient`, `HttpClient.Redirect.NEVER`, official HTTPS Google API host enforcement, and `x-goog-api-key`).
+* **Model Configuration & Response Contract:** Server-side environment variable `GEMINI_MODEL` (benchmark-selected default `gemini-3.5-flash-lite` with `GEMINI_THINKING_LEVEL=MINIMAL`; supported configurable alternative `gemini-4-hydrogen` with `GEMINI_THINKING_LEVEL=LOW`; zero silent fallback between paid models). Model-aware UPPERCASE `thinkingLevel` validation (`gemini-3.5-flash-lite`: `MINIMAL/LOW/MEDIUM/HIGH`; `gemini-4-hydrogen`: `LOW/MEDIUM/HIGH/XHIGH`), deprecated `temperature` omitted for Gemini 3.5+/4, `maxOutputTokens=2048`, `finishReason == "STOP"` required (`MAX_TOKENS` rejected with HTTP `502`), and complete billable `usageMetadata` logging (`thoughtsTokenCount`, `totalTokenCount`, `cachedContentTokenCount`, `toolUsePromptTokenCount`, `serviceTier`).
+* **Pre-Acceptance Synthetic Gate (`AI_SYNTHETIC_ONLY=true`):** Defaults fail-closed to server-owned `SyntheticFixtureCatalog` (`S1`–`S8`), rejecting arbitrary or modified financial data (`403`) prior to provider invocation.
+* **Consent Boundary:** Disabled by default (`settings.cloudAiConsent === true` strict boolean check; defaults to `false` / `aiMode = 'rules_only'`). Active requests require explicit client header `X-PesoPilot-Cloud-Ai-Consent: true` (client assertion only, never authentication), enforced before body parsing in `AiGatewayPreflightFilter`.
+* **Data Minimization & Currency Fidelity:** Frontend `promptContextNormalizer.js` maps cashflow `No Data` placeholders to `null` (preserving genuine `0`, negative, and positive balances) and preserves authoritative `PHP` currency metadata without relabeling to `USD`. Backend `FinancialSummaryPromptBuilder` independently strips prohibited `goal`/`goals`/`health` recommendations and nested summary paragraphs on direct API calls, excluding raw transaction notes, Phase 14+ goals, Phase 16+ health scores, conversation history, and memory.
+* **Dual Guardrails, Local Dev Proxy & Single-JVM Controls:** Input injection/PII checks and output safety/financial-guidance guardrails execute on both frontend and backend. Local browser development routes through a loopback-only Vite `apply: 'serve'` dev proxy (`devAiProxy.js`) injecting Node-side `PESOPILOT_DEV_GATEWAY_TOKEN` with strict `Host`/`Origin`/`Sec-Fetch-Site` enforcement. Backend `AiUsageGuard` enforces bounded single-JVM RPM (with idle-key eviction and `maxTrackedClients` fail-closed cap), UTC daily cap, and concurrency semaphore (volatile single-process controls, not a guaranteed monetary billing cap).
+* **Historical Ollama Preservation:** Phase 11B client-side Ollama modules (`ai-insights/providers/ollama/*`) and regression suites are preserved intact for historical verification and are no longer active in user-facing Batch 2 workflows.
+* **Streaming:** Synchronous Gemini summaries are active for Batch 2; SSE streaming (`/api/v1/ai/explanations/stream`) remains fail-closed (`503`).
+
+---
+
 # Approval Rule
 
 This document is approved only if it remains aligned with:
