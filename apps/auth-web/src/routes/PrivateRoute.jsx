@@ -3,17 +3,13 @@ import { Navigate } from "react-router-dom";
 import authApiService from "../api/AuthApiService";
 
 export default function PrivateRoute({ children }) {
-  const [status, setStatus] = useState(
-    authApiService.isDemoSession() ? "authenticated" : "checking"
-  );
+  const [status, setStatus] = useState(() => {
+    if (authApiService.isDemoSession()) return "authenticated";
+    return authApiService.isAuthenticated() ? "checking" : "unauthenticated";
+  });
 
   useEffect(() => {
-    if (authApiService.isDemoSession()) return;
-
-    if (!authApiService.isAuthenticated()) {
-      setStatus("unauthenticated");
-      return;
-    }
+    if (status !== "checking") return;
 
     let active = true;
     authApiService.getMe()
@@ -33,7 +29,7 @@ export default function PrivateRoute({ children }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [status]);
 
   if (status === "checking") return null;
 
