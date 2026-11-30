@@ -2,6 +2,7 @@ import { findDuplicateProduct } from '../constants/productCatalog.js'
 import { stockPresets } from '../services/stockPresets.js'
 import { BUSINESS_REALM, businessAdmin } from './branchRepository.js'
 import { standardCatalogDefinitions } from './standardCatalog.js'
+import { currentCloudTarget } from '../cloud/environment.ts'
 export const STANDARD_CATALOG_VERSION = 1
 export function catalogInitializationState(catalog) {
   const marker = catalog.some(
@@ -18,9 +19,9 @@ export function catalogInitializationState(catalog) {
 }
 // Called only after an authenticated pull. No local legacy store is consulted.
 export async function initializeStandardCatalog(database, userId) {
-  if (database.cloud?.options?.databaseUrl !== 'https://z5jxogiwe.dexie.cloud')
+  if (currentCloudTarget(database.cloud?.options?.databaseUrl)?.realmId !== BUSINESS_REALM)
     throw new Error(
-      'Standard setup is restricted to the approved development business.',
+      'Standard setup is restricted to the configured business environment.',
     )
   return database.transaction(
     'rw',

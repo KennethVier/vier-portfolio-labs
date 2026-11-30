@@ -3,8 +3,9 @@ import Dexie, { liveQuery, type Table } from 'dexie'
 import dexieCloud from 'dexie-cloud-addon'
 import { combineLatest, switchMap, of, Observable } from 'rxjs'
 
-export const realmId = 'rlm-pesopilot-business-dev'
-const devUrl = 'https://z5jxogiwe.dexie.cloud'
+import { businessRealm, configuredCloudUrl, currentCloudTarget } from './environment'
+
+export const realmId = businessRealm
 type Stock = {
   id: string
   realmId: string
@@ -15,21 +16,21 @@ type Stock = {
 }
 type CloudDb = Dexie & { catalogStock: Table<Stock, string> }
 export function createCloudDb(url: string) {
-  if (url !== devUrl) throw new Error('Expected the PesoPilot development database.')
-  // Separate alignment cache: preserve both the Phase 1 cache and original offline POS ledger.
-  // The hosted database and restricted OTP/application users are unchanged.
-  const db = new Dexie('pesopilot-business-operations-dev', { addons: [dexieCloud] }) as CloudDb
+  const target = currentCloudTarget(url)
+  if (!target) throw new Error('Unexpected PesoPilot cloud environment or origin.')
+  // Never reuse a development, other production database or original device cache.
+  const db = new Dexie(target.cacheName, { addons: [dexieCloud] }) as CloudDb
   db.version(1).stores({ catalogStock: 'id,realmId' })
   db.version(2).stores({
     branchCatalog: 'id,realmId,inventoryPoolId,name',
     businessBranches: 'id,realmId',
     branchTransactions: 'id,realmId,occurredAt',
   })
-  db.cloud.configure({ databaseUrl: url, requireAuth: false, socialAuth: false })
+  db.cloud.configure({ databaseUrl: target.url, requireAuth: false, socialAuth: false })
   return db
 }
-const configured = import.meta.env.VITE_BUSINESS_DEXIE_URL
-export const db = configured === devUrl ? createCloudDb(configured) : null
+const configured = currentCloudTarget(configuredCloudUrl)
+export const db = configured ? createCloudDb(configured.url) : null
 
 export function observeAccount(database: CloudDb) {
   return database.cloud.currentUser.pipe(

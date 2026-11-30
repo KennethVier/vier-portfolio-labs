@@ -8,7 +8,9 @@ export { eventId } from './ledgerIdentity.js'
 import { planConfirmedSale } from '../services/planConfirmedSale.js'
 import { findDuplicateProduct } from '../constants/productCatalog.js'
 
-export const BUSINESS_REALM = 'rlm-pesopilot-business-dev'
+import { businessRealm } from '../cloud/environment.ts'
+
+export const BUSINESS_REALM = businessRealm
 export const branchStores = {
   branchCatalog: 'id,realmId,inventoryPoolId,name',
   businessBranches: 'id,realmId',

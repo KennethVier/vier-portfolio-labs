@@ -50,7 +50,7 @@ export function BusinessGate() {
       {error && <p role="alert">{error}</p>}
     </main>
   )
-  if (!db) return panel(<p role="alert">Configure the development Dexie Cloud URL to sign in.</p>)
+  if (!db) return panel(<p role="alert">Business cloud access is not configured for this environment. Contact the owner.</p>)
   if (state.error)
     return panel(
       <>

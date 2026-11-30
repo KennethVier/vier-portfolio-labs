@@ -55,7 +55,7 @@ it('blocks Staff, non-owner Admin and another configured database without writin
   )
   db.cloud.options.databaseUrl = 'https://production.invalid'
   await expect(initializeStandardCatalog(db, 'owner')).rejects.toThrow(
-    /development/,
+    /configured business environment/,
   )
   expect(await db.branchCatalog.count()).toBe(1)
 })
