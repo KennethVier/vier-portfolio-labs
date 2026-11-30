@@ -246,7 +246,7 @@ class RealPostgresQuotaAndRlsIntegrationTest {
         AiProperties.Quota quota = defaultQuota();
         quota.setRequestsPerMinutePerUser(10);
         quota.setDailyRequestsPerUser(2);
-        quota.setDailyBudgetMicrodollars(15_000L);
+        quota.setDailyBudgetMicrodollars(30_000L);
         quota.setMonthlyBudgetMicrodollars(100_000L);
         quota.setReservationLeaseSeconds(30L);
 

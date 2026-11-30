@@ -283,30 +283,101 @@ public final class GeminiModelValidator {
         return found;
     }
 
+    private static final String JDBC_PREFIX = "jdbc:postgresql://";
+    private static final Set<String> ALLOWED_JDBC_PARAMS = Set.of("sslmode", "sslrootcert");
+
+    /**
+     * Strict validation of the effective pgjdbc connection properties. Parses the URL (with the
+     * same percent-decoding pgjdbc applies), allows ONLY {@code sslmode} and {@code sslrootcert},
+     * rejects duplicates (case-insensitive), empty/malformed pairs, userinfo, multi-host lists,
+     * fragments/semicolon tricks, and any override (sslfactory, sslhostnameverifier, sslcert, ...).
+     * Requires exactly {@code sslmode=verify-full} and an absolute path to a readable X.509 CA
+     * certificate file that is currently valid.
+     */
     static String validateVerifiedTlsPostgresUrl(String rawUrl) {
         if (rawUrl == null || rawUrl.isBlank()) {
             return "Production external inference requires PostgreSQL quota datasource URL";
         }
-        String trimmed = rawUrl.trim();
-        if (!trimmed.startsWith("jdbc:postgresql://")) {
+        if (!rawUrl.equals(rawUrl.trim()) || rawUrl.indexOf('#') >= 0 || rawUrl.indexOf(';') >= 0
+                || rawUrl.chars().anyMatch(ch -> ch < 0x20 || ch == 0x7f || Character.isWhitespace(ch))) {
+            return "Quota database URL contains forbidden characters";
+        }
+        if (!rawUrl.startsWith(JDBC_PREFIX)) {
             return "Production external inference requires jdbc:postgresql:// datasource URL";
         }
-        if (!trimmed.contains("sslmode=verify-full")) {
+        String rest = rawUrl.substring(JDBC_PREFIX.length());
+        int q = rest.indexOf('?');
+        if (q < 0) {
             return "Production external inference requires sslmode=verify-full on quota database URL";
         }
-        int certIdx = trimmed.indexOf("sslrootcert=");
-        if (certIdx < 0) {
+        String authorityAndPath = rest.substring(0, q);
+        String query = rest.substring(q + 1);
+        int slash = authorityAndPath.indexOf('/');
+        if (slash <= 0 || slash == authorityAndPath.length() - 1) {
+            return "Quota database URL must contain a single host and a database name";
+        }
+        String authority = authorityAndPath.substring(0, slash);
+        String database = authorityAndPath.substring(slash + 1);
+        if (authority.indexOf('@') >= 0 || authority.indexOf(',') >= 0 || database.indexOf('/') >= 0
+                || database.indexOf('%') >= 0 || database.indexOf('&') >= 0) {
+            return "Quota database URL must not contain userinfo, multiple hosts or ambiguous path";
+        }
+        if (!authority.matches("[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?")) {
+            return "Quota database URL host is invalid";
+        }
+        if (query.isEmpty()) {
+            return "Production external inference requires sslmode=verify-full on quota database URL";
+        }
+
+        Map<String, String> params = new java.util.HashMap<>();
+        Set<String> seenLower = new java.util.HashSet<>();
+        for (String pair : query.split("&", -1)) {
+            int eq = pair.indexOf('=');
+            if (eq <= 0 || eq == pair.length() - 1) {
+                return "Quota database URL contains an empty or malformed parameter";
+            }
+            String key;
+            String value;
+            try {
+                key = java.net.URLDecoder.decode(pair.substring(0, eq), java.nio.charset.StandardCharsets.UTF_8);
+                value = java.net.URLDecoder.decode(pair.substring(eq + 1), java.nio.charset.StandardCharsets.UTF_8);
+            } catch (IllegalArgumentException ex) {
+                return "Quota database URL contains invalid percent-encoding";
+            }
+            if (!seenLower.add(key.toLowerCase(Locale.ROOT))) {
+                return "Quota database URL contains duplicate connection parameters";
+            }
+            if (!ALLOWED_JDBC_PARAMS.contains(key)) {
+                return "Quota database URL contains an unsupported or unsafe connection parameter";
+            }
+            params.put(key, value);
+        }
+        if (!"verify-full".equals(params.get("sslmode"))) {
+            return "Production external inference requires exactly sslmode=verify-full on quota database URL";
+        }
+        String certPath = params.get("sslrootcert");
+        if (certPath == null || certPath.isBlank() || !certPath.equals(certPath.trim())) {
             return "Production external inference requires sslrootcert path on quota database URL";
         }
-        int start = certIdx + "sslrootcert=".length();
-        int end = trimmed.indexOf('&', start);
-        String certPath = (end >= 0 ? trimmed.substring(start, end) : trimmed.substring(start)).trim();
-        if (certPath.isEmpty()) {
-            return "Production external inference requires non-empty sslrootcert path";
-        }
         File certFile = new File(certPath);
-        if (!certFile.isFile() || !certFile.canRead()) {
-            return "Configured sslrootcert file does not exist or is not readable";
+        if (!certFile.isAbsolute() || !certFile.isFile() || !certFile.canRead()) {
+            return "Configured sslrootcert must be an absolute path to a readable file";
+        }
+        try (java.io.InputStream in = java.nio.file.Files.newInputStream(certFile.toPath())) {
+            java.util.Collection<? extends java.security.cert.Certificate> certs =
+                    java.security.cert.CertificateFactory.getInstance("X.509").generateCertificates(in);
+            if (certs.isEmpty()) {
+                return "Configured sslrootcert contains no X.509 certificate";
+            }
+            for (java.security.cert.Certificate cert : certs) {
+                java.security.cert.X509Certificate x509 = (java.security.cert.X509Certificate) cert;
+                x509.checkValidity();
+                if (x509.getBasicConstraints() < 0) {
+                    return "Configured sslrootcert is not a CA certificate";
+                }
+            }
+        } catch (java.io.IOException | java.security.GeneralSecurityException | ClassCastException ex) {
+            return "Configured sslrootcert is not a valid, currently valid X.509 CA certificate";
         }
         return null;
     }

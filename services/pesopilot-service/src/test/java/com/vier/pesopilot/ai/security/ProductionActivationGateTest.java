@@ -85,7 +85,7 @@ class ProductionActivationGateTest {
     void permitsExternalPolicyOnlyWhenEverySinglePrerequisiteIsSatisfiedAndFailsClosedOnAnyMissingPrerequisite(
             @TempDir Path tempDir) throws Exception {
         Path certFile = tempDir.resolve("prod-ca-2021.crt");
-        Files.writeString(certFile, "-----BEGIN CERTIFICATE-----\nTEST\n-----END CERTIFICATE-----\n");
+        Files.writeString(certFile, com.vier.pesopilot.ai.provider.TestCaCertificate.PEM);
 
         // All 14 prerequisites satisfied -> policy passes
         AiProperties valid = validProductionBaseline(certFile);

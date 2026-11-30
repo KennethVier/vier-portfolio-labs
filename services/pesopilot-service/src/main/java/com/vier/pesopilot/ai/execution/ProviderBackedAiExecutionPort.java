@@ -10,6 +10,7 @@ import com.vier.pesopilot.ai.provider.AiProviderAdapter;
 import com.vier.pesopilot.ai.provider.AiProviderDiagnostics;
 import com.vier.pesopilot.ai.provider.AiProviderResponse;
 import com.vier.pesopilot.ai.provider.GeminiModelValidator;
+import com.vier.pesopilot.ai.quota.AiPricingCatalog;
 import com.vier.pesopilot.ai.quota.AiQuotaGuard;
 import com.vier.pesopilot.ai.quota.AiQuotaRequest;
 import com.vier.pesopilot.ai.quota.AiQuotaReservation;
@@ -124,7 +125,9 @@ public class ProviderBackedAiExecutionPort implements AiExecutionPort {
                 principal.subjectId(),
                 providerAdapter.model(),
                 properties.getGemini().getThinkingLevel(),
-                built.serializedContext().length(),
+                AiPricingCatalog.boundInputTokens(
+                        built.providerPrompt().systemInstruction(),
+                        built.providerPrompt().userPrompt()),
                 properties.getGemini().getMaxOutputTokens(),
                 command.metadata() != null ? command.metadata().normalizedIdempotencyKey() : null);
 
@@ -136,7 +139,7 @@ public class ProviderBackedAiExecutionPort implements AiExecutionPort {
             reservation.settleSuccess(
                     providerResponse.promptTokens(),
                     providerResponse.outputTokens(),
-                    providerResponse.thoughtsTokens());
+                    resolveThoughtsTokens(providerResponse));
 
             guardrailValidator.validateResponse(
                     providerResponse.text(),
@@ -166,6 +169,22 @@ public class ProviderBackedAiExecutionPort implements AiExecutionPort {
                     providerResponse.text(),
                     Instant.now(clock));
         }
+    }
+
+    /**
+     * Thinking tokens are billable even when thoughtsTokenCount is omitted. If absent, derive them
+     * from totalTokenCount; if that is unavailable or inconsistent return null so settlement keeps
+     * the full conservative reservation.
+     */
+    public static Integer resolveThoughtsTokens(AiProviderResponse r) {
+        if (r.thoughtsTokens() != null) {
+            return r.thoughtsTokens();
+        }
+        if (r.totalTokens() == null || r.promptTokens() == null || r.outputTokens() == null) {
+            return null;
+        }
+        long derived = (long) r.totalTokens() - r.promptTokens() - r.outputTokens();
+        return derived >= 0 && derived <= Integer.MAX_VALUE ? (int) derived : null;
     }
 
     private String formatTokenMetric(Integer value) {

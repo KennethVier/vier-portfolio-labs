@@ -1,4 +1,4 @@
-# Deployment
+ Deployment
 
 Version: 1.0
 
@@ -443,3 +443,5 @@ Offline mode functional
    - `VITE_SUPABASE_PUBLISHABLE_KEY=<PUBLIC_SUPABASE_PUBLISHABLE_KEY>`
    - *(NEVER set `GEMINI_API_KEY`, `AI_QUOTA_DB_PASSWORD`, `AI_GATEWAY_ACCESS_TOKEN`, or `PESOPILOT_DEV_GATEWAY_TOKEN` in Vercel.)*
 4. **Owner Authorization Confirmed:** Gemini Standard Paid Tier 1+ with Contributor data sharing disabled; approved ceilings `3` req/min, `10` req/day, `1` concurrent, `$0.10` daily (`100000` microdollars), `$1.00` monthly (`1000000` microdollars), owner-only access (`4b6b4288-393b-413e-b780-5bc9f99b1248`). Keep `AI_ENABLED=false`, `AI_ALLOW_PRODUCTION_EXTERNAL_INFERENCE=false`, `AI_SYNTHETIC_ONLY=true`, and `AI_QUOTA_PRICING_CONFIGURED=false` on initial deployment until post-deploy verification is complete.
+
+**PR #13 correction note:** the quota datasource URL must be exactly `jdbc:postgresql://<host>:<port>/<db>?sslmode=verify-full&sslrootcert=<absolute CA path>` (no other parameters, no spaces in the path). Per-request reservation (flash-lite, 2,048 max output) is about USD 0.012 and is reconciled to actual usage on settlement; missing usage metadata is charged at full reservation.

@@ -70,7 +70,7 @@ public class PersistentAiQuotaGuard implements AiQuotaGuard {
         long reservedMicrodollars = pricingCatalog.estimateConservativeReservationMicrodollars(
                 request.modelId(),
                 request.thinkingLevel(),
-                request.promptChars(),
+                request.inputTokenBound(),
                 request.maxOutputTokens());
 
         int maxConcurrent = Math.max(1, quotaConfig.getMaxConcurrentPerUser());

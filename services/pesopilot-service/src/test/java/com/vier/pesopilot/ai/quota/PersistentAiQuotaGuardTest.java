@@ -134,8 +134,8 @@ class PersistentAiQuotaGuardTest {
         quota.setRequestsPerMinutePerUser(20);
         quota.setDailyRequestsPerUser(50);
         // Set tight daily ceiling of 9000 microdollars ($0.009) — 1 reservation (~5647 microdollars) fits, 2nd exceeds
-        quota.setDailyBudgetMicrodollars(9_000L);
-        quota.setMonthlyBudgetMicrodollars(20_000L);
+        quota.setDailyBudgetMicrodollars(20_000L);
+        quota.setMonthlyBudgetMicrodollars(40_000L);
 
         try (TestHarness h = createHarness(url, quota, fixedClock, true)) {
             long reserved;
@@ -214,6 +214,87 @@ class PersistentAiQuotaGuardTest {
         try (TestHarness h = createHarness(brokenUrl, defaultQuota(), fixedClock, false)) {
             assertThrows(AiExecutionUnavailableException.class, () -> h.guard().reserve(
                     new AiQuotaRequest(USER_SUB, "gemini-3.5-flash-lite", "MINIMAL", 3000, 2048, "db-err-1")));
+        }
+    }
+
+    @Test
+    void nearBudgetExhaustionAdmitsExactFitAndRejectsOneMicrodollarShort() throws Exception {
+        Clock fixedClock = Clock.fixed(Instant.parse("2026-11-30T10:00:00Z"), ZoneOffset.UTC);
+        long need = new AiPricingCatalog(true)
+                .estimateConservativeReservationMicrodollars("gemini-3.5-flash-lite", "MINIMAL", 4_500, 2_048);
+
+        AiProperties.Quota exact = defaultQuota();
+        exact.setDailyBudgetMicrodollars(need);
+        exact.setMonthlyBudgetMicrodollars(need);
+        String u1 = "jdbc:h2:mem:quota_exact_" + UUID.randomUUID() + ";MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1";
+        try (TestHarness h = createHarness(u1, exact, fixedClock, true);
+                AiQuotaReservation r = h.guard().reserve(
+                        new AiQuotaRequest(USER_SUB, "gemini-3.5-flash-lite", "MINIMAL", 4_500, 2_048, "exact-1"))) {
+            assertEquals(need, r.reservedMicrodollars());
+        }
+
+        AiProperties.Quota shortBy1 = defaultQuota();
+        shortBy1.setDailyBudgetMicrodollars(need - 1);
+        shortBy1.setMonthlyBudgetMicrodollars(need - 1);
+        String u2 = "jdbc:h2:mem:quota_short_" + UUID.randomUUID() + ";MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1";
+        try (TestHarness h = createHarness(u2, shortBy1, fixedClock, true)) {
+            assertThrows(AiRateLimitException.class, () -> h.guard().reserve(
+                    new AiQuotaRequest(USER_SUB, "gemini-3.5-flash-lite", "MINIMAL", 4_500, 2_048, "short-1")));
+        }
+    }
+
+    @Test
+    void unicodeHeavyAndLongSystemPromptReservationsAreLargerThanCharsOverThree() throws Exception {
+        long cjk = AiPricingCatalog.boundInputTokens("系".repeat(5_000), "金".repeat(10_000));
+        assertTrue(cjk >= 45_000L);
+        AiPricingCatalog catalog = new AiPricingCatalog(true);
+        long small = catalog.estimateConservativeReservationMicrodollars("gemini-3.5-flash-lite", "MINIMAL", 1_000, 2_048);
+        long big = catalog.estimateConservativeReservationMicrodollars("gemini-3.5-flash-lite", "MINIMAL", cjk, 2_048);
+        assertTrue(big > small);
+    }
+
+    @Test
+    void concurrentReservationsAcrossUsersNeverExceedDailyBudget() throws Exception {
+        Clock fixedClock = Clock.fixed(Instant.parse("2026-11-30T10:00:00Z"), ZoneOffset.UTC);
+        long need = new AiPricingCatalog(true)
+                .estimateConservativeReservationMicrodollars("gemini-3.5-flash-lite", "MINIMAL", 4_500, 2_048);
+        AiProperties.Quota quota = defaultQuota();
+        quota.setDailyBudgetMicrodollars(need * 2);   // room for exactly two full reservations
+        quota.setMonthlyBudgetMicrodollars(need * 10);
+        String url = "jdbc:h2:mem:quota_conc_" + UUID.randomUUID() + ";MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1";
+
+        try (TestHarness h = createHarness(url, quota, fixedClock, true)) {
+            int threads = 6;
+            java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(threads);
+            java.util.concurrent.CountDownLatch go = new java.util.concurrent.CountDownLatch(1);
+            java.util.List<java.util.concurrent.Future<AiQuotaReservation>> futures = new java.util.ArrayList<>();
+            for (int i = 0; i < threads; i++) {
+                final int n = i;
+                futures.add(pool.submit(() -> {
+                    go.await();
+                    try {
+                        return h.guard().reserve(new AiQuotaRequest(
+                                "00000000-0000-4000-8000-00000000000" + n, "gemini-3.5-flash-lite", "MINIMAL",
+                                4_500, 2_048, "conc-" + n));
+                    } catch (RuntimeException ex) {
+                        return null;
+                    }
+                }));
+            }
+            go.countDown();
+            int admitted = 0;
+            for (java.util.concurrent.Future<AiQuotaReservation> f : futures) {
+                AiQuotaReservation r = f.get(30, java.util.concurrent.TimeUnit.SECONDS);
+                if (r != null) {
+                    admitted++;
+                }
+            }
+            pool.shutdown();
+            Long reserved = h.jdbc().queryForObject(
+                    "SELECT reserved_microdollars FROM ai_budget_ledger WHERE period_type = 'DAILY'", Long.class);
+            assertTrue(admitted <= 2, "admitted=" + admitted);
+            assertTrue(reserved <= need * 2, "reserved=" + reserved);
+            assertEquals(admitted * need, reserved);
         }
     }
 }

@@ -1,4 +1,4 @@
-# PesoPilot v1.0 Development Tracker
+ PesoPilot v1.0 Development Tracker
 
 Version: 1.0
 
@@ -5411,3 +5411,8 @@ Next Major Version:
 PesoPilot v1.1
 ```
 
+
+- [x] **PR #13 Review Corrections (F-5, F-6):**
+  - **F-5 conservative budget reservation:** reservation now bounds the COMPLETE request: UTF-8 byte length of system instruction + rendered user prompt (every token encodes >=1 byte; chars/3 under-reserves CJK/emoji) + 512 framing tokens, fail-closed above 200,000. Output reserved at `maxOutputTokens` and thinking reserved independently at `maxOutputTokens` (docs: `maxOutputTokens` is a hard cutoff including thought tokens; MINIMAL is not assumed to mean zero thinking). Invalid/oversized/unknown-model/pricing-off => `AiExecutionUnavailableException`. Missing `usageMetadata`, or absent `thoughtsTokenCount` that cannot be derived from `totalTokenCount`, settles at the full reservation; unknown outcomes keep the reservation. USD 0.10 daily / USD 1 monthly limits retained.
+  - **F-6 JDBC TLS policy:** `validateVerifiedTlsPostgresUrl` now parses effective pgjdbc properties (percent-decoded) and allows ONLY `sslmode` and `sslrootcert`; requires exactly `verify-full`; rejects duplicates (case-insensitive), malformed pairs, userinfo, multi-host, `;`/`#`/whitespace, and every override (`sslfactory`, `sslhostnameverifier`, `sslcert`, `host` ...); requires an absolute, readable, currently valid X.509 CA file. Approved Supabase Session Pooler URL verified accepted.
+  - Backend: 109/109 tests (17 new) with real PostgreSQL 16. Production AI remains disabled; zero live Gemini calls.

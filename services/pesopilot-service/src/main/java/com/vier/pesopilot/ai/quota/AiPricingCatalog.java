@@ -58,31 +58,59 @@ public final class AiPricingCatalog {
         return tariff;
     }
 
+    /** Fixed allowance for BOS/role/framing/schema tokens beyond raw prompt text. */
+    public static final long INPUT_FRAMING_TOKENS = 512L;
+    /** Fail-closed ceiling for any single request's input token bound. */
+    public static final long MAX_INPUT_TOKEN_BOUND = 200_000L;
+    /** Documented hard output ceiling (thinking + visible) for supported models. */
+    public static final long MAX_SUPPORTED_OUTPUT_TOKENS = 65_536L;
+
     /**
-     * Computes a conservative upper-bound pre-call budget reservation in integer microdollars.
-     * Uses ceiling division (1 token per 3 characters + 256 framing buffer) plus configured
-     * maxOutputTokens and conservative thinking token bound when thinkingLevel != MINIMAL.
+     * Upper bound on billable input tokens for the COMPLETE request (system instruction + rendered
+     * user prompt). Every Gemini token encodes at least one UTF-8 byte of text (byte-fallback
+     * tokenization), so UTF-8 byte length is a hard upper bound on text tokens, unlike chars/3
+     * which Unicode/CJK/emoji can exceed. A fixed framing allowance is added. Fails closed if the
+     * bound cannot be established or exceeds {@link #MAX_INPUT_TOKEN_BOUND}.
+     */
+    public static long boundInputTokens(String systemInstruction, String userPrompt) {
+        if (userPrompt == null || userPrompt.isEmpty()) {
+            throw new AiExecutionUnavailableException("AI budget reservation could not be established");
+        }
+        long bytes = 0L;
+        if (systemInstruction != null) {
+            bytes += systemInstruction.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+        }
+        bytes += userPrompt.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+        long bound = bytes + INPUT_FRAMING_TOKENS;
+        if (bound > MAX_INPUT_TOKEN_BOUND) {
+            throw new AiExecutionUnavailableException("AI request exceeds the safe budget reservation bound");
+        }
+        return bound;
+    }
+
+    /**
+     * Conservative pre-call reservation in integer microdollars covering input, output AND thinking.
+     * Official docs state maxOutputTokens is a hard cutoff that includes thought tokens, but the
+     * reservation does not rely on that or on MINIMAL meaning zero thinking: thinking is reserved
+     * independently at maxOutputTokens (double-counting by design). Fails closed on invalid bounds.
      */
     public long estimateConservativeReservationMicrodollars(
             String modelId,
             String thinkingLevel,
-            int promptChars,
+            long inputTokenBound,
             int maxOutputTokens) {
         ModelTariff tariff = requireTariff(modelId);
-
-        long conservativeInputTokens = Math.max(1L, ((long) Math.max(0, promptChars) + 2L) / 3L) + 256L;
-        long conservativeOutputTokens = Math.max(64L, maxOutputTokens);
-        String normalizedThinking = GeminiModelValidator.normalizeThinkingLevel(thinkingLevel);
-        long conservativeThinkingTokens = (normalizedThinking == null || "MINIMAL".equals(normalizedThinking))
-                ? 0L
-                : conservativeOutputTokens;
-
-        long total = calculateMicrodollars(
-                tariff,
-                conservativeInputTokens,
-                conservativeOutputTokens,
-                conservativeThinkingTokens);
-        return Math.max(1L, total);
+        if (inputTokenBound <= 0L || inputTokenBound > MAX_INPUT_TOKEN_BOUND
+                || maxOutputTokens <= 0 || maxOutputTokens > MAX_SUPPORTED_OUTPUT_TOKENS) {
+            throw new AiExecutionUnavailableException("AI budget reservation could not be established");
+        }
+        long outputTokens = maxOutputTokens;
+        long thinkingTokens = maxOutputTokens;
+        try {
+            return Math.max(1L, calculateMicrodollars(tariff, inputTokenBound, outputTokens, thinkingTokens));
+        } catch (ArithmeticException ex) {
+            throw new AiExecutionUnavailableException("AI budget reservation could not be established");
+        }
     }
 
     /**
@@ -97,10 +125,11 @@ public final class AiPricingCatalog {
             Integer thoughtsTokens,
             long fallbackReservedMicrodollars) {
         ModelTariff tariff = requireTariff(modelId);
-        if (promptTokens == null || outputTokens == null || promptTokens < 0 || outputTokens < 0) {
+        if (promptTokens == null || outputTokens == null || thoughtsTokens == null
+                || promptTokens < 0 || outputTokens < 0 || thoughtsTokens < 0) {
             return Math.max(1L, fallbackReservedMicrodollars);
         }
-        long safeThoughts = (thoughtsTokens != null && thoughtsTokens > 0) ? thoughtsTokens : 0L;
+        long safeThoughts = thoughtsTokens;
         long actual = calculateMicrodollars(tariff, promptTokens, outputTokens, safeThoughts);
         return Math.max(1L, actual);
     }

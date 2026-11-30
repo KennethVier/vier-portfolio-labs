@@ -1,4 +1,4 @@
-# Decision Log
+ Decision Log
 
 Version: 1.0
 
@@ -463,3 +463,5 @@ Architecture Changes
 If a change is not recorded:
 
 It should be assumed unofficial.
+
+- **ADR-015 addendum (PR #13 review):** AI budget reservation uses full-request UTF-8-byte input bound + independent output and thinking reservation, fail-closed; JDBC TLS policy is strict allow-list parsing (only sslmode=verify-full + sslrootcert to a valid CA file).
