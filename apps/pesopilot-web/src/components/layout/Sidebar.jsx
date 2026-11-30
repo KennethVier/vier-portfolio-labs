@@ -107,7 +107,7 @@ export function Sidebar({ isMobileOpen = false, onClose }) {
             aria-label="Close navigation"
             onClick={onClose}
           />
-          <aside className="relative flex h-full w-[min(82vw,280px)] flex-col border-r border-outline-variant bg-surface px-4 py-5 shadow-xl">
+          <aside className="pesopilot-mobile-drawer relative flex h-full w-[min(82vw,280px)] flex-col border-r border-outline-variant bg-surface px-4 py-5 shadow-xl">
             <div className="mb-6 flex items-center justify-between gap-3">
               <Brand compact />
               <button

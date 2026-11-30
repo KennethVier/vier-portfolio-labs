@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { useSettingsStore } from '@/app/settingsStore.js'
+import { exportBackupFile } from '@/lib/mobile/backupExport.js'
 import { useCloudAiAuth } from '@/features/auth/useCloudAiAuth.js'
 import { SectionCard, StatusBadge } from '@/components/dashboard'
 import { DismissiblePageHelper } from '@/components/guidance/DismissiblePageHelper.jsx'
@@ -556,18 +557,6 @@ function ConfirmationModal({
   )
 }
 
-function downloadJsonBackup(backupData, fileName) {
-  const blob = new Blob([JSON.stringify(backupData, null, 2)], {
-    type: 'application/json',
-  })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = fileName
-  link.click()
-  URL.revokeObjectURL(url)
-}
-
 async function readJsonFile(file) {
   return JSON.parse(await file.text())
 }
@@ -627,8 +616,12 @@ export function SettingsPage() {
 
   async function handleExport() {
     setLocalError('')
-    const { backupData, fileName } = await exportData()
-    downloadJsonBackup(backupData, fileName)
+    try {
+      const { backupData, fileName } = await exportData()
+      await exportBackupFile(backupData, fileName)
+    } catch {
+      setLocalError('Unable to export backup. Please try again.')
+    }
   }
 
   async function handleImportFile(event) {

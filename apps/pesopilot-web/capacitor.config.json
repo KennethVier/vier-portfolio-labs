@@ -1,0 +1,11 @@
+{
+  "appId": "com.vier.pesopilot.personal",
+  "appName": "PesoPilot",
+  "webDir": "dist",
+  "server": {
+    "hostname": "localhost",
+    "androidScheme": "https",
+    "iosScheme": "capacitor",
+    "cleartext": false
+  }
+}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { clearAiSummaryCache } from '../insights/services/aiSummaryCache.js'
 import { getSupabaseAuthClient } from '../../lib/auth/supabaseClient.js'
+import { isNativeMobile, NATIVE_AUTH_ERROR_EVENT, startNativeGoogleOAuth } from '../../lib/mobile/nativeAuth.js'
 
 function extractSafeSessionState(session) {
   if (!session || typeof session !== 'object') {
@@ -90,6 +91,13 @@ export function useCloudAiAuth({ supabaseClient: injectedClient } = {}) {
     }
   }, [client])
 
+  useEffect(() => {
+    if (!isNativeMobile()) return undefined
+    const handleError = () => setAuthError('Unable to complete Google sign-in. Please try again.')
+    window.addEventListener(NATIVE_AUTH_ERROR_EVENT, handleError)
+    return () => window.removeEventListener(NATIVE_AUTH_ERROR_EVENT, handleError)
+  }, [])
+
   const signInWithGoogle = useCallback(async () => {
     if (!client) {
       setAuthError('Cloud AI sign-in is not configured in this environment.')
@@ -99,6 +107,10 @@ export function useCloudAiAuth({ supabaseClient: injectedClient } = {}) {
     setSessionExpired(false)
     setIsBusy(true)
     try {
+      if (isNativeMobile()) {
+        await startNativeGoogleOAuth(client)
+        return true
+      }
       const redirectTo =
         typeof window !== 'undefined' && window.location?.origin
           ? `${window.location.origin}${window.location.pathname || '/insights'}`

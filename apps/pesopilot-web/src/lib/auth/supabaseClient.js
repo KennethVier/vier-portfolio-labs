@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { isNativeMobile } from '../mobile/nativeAuth.js'
 
 let cachedClient = null
 let cachedKey = null
@@ -46,7 +47,7 @@ export function getSupabaseAuthClient(env = import.meta.env) {
       flowType: 'pkce',
       persistSession: true,
       autoRefreshToken: true,
-      detectSessionInUrl: true,
+      detectSessionInUrl: !isNativeMobile(),
     },
   })
   cachedKey = cacheSignature
