@@ -815,6 +815,24 @@ Those begin in later phases.
 
 ---
 
+# Batch 2 Implemented AI Gateway & Gemini Provider Architecture (ADR-014)
+
+* **Active Endpoint & Preflight Ordering:** `POST /api/v1/ai/explanations` (`AiGatewayPreflightFilter` -> `AiExplanationController` -> `DefaultAiGateway` -> `AiRequestContractValidator` -> `AiExecutionPort`). Fast-fail declared `Content-Length` (`413`), availability (`503`), bounded access token (`401`), explicit consent (`403`), and actual received-byte-counted bounded stream reading (`413`, default `65536` bytes — covering `Transfer-Encoding: chunked` and unknown `Content-Length: -1`) are enforced BEFORE JSON deserialization and deep schema validation.
+* **HTTP External-Inference Isolation & Standalone Non-Web Benchmark (`F-3`):**
+  * **Normal HTTP web application (`PesoPilotServiceApplication`):** `GeminiModelValidator.validateHttpServingPolicy(...)`, `AiConfig`, and `ProviderBackedAiExecutionPort` unconditionally reject any external Gemini destination (`UnavailableAiExecutionPort` / HTTP `503`) regardless of environment variables, CORS origins, loopback client IPs, reverse proxies, or forwarding headers. Only explicitly enabled loopback mocked servers (`http://127.0.0.1` / `http://localhost` with `allow-insecure-loopback-base-url=true`) can wire for automated tests and mocked local browser UAT.
+  * **Standalone synthetic benchmark (`com.vier.pesopilot.ai.benchmark.SyntheticBenchmarkCli` & `SyntheticBenchmarkRunner`):** Dedicated non-web entry point (`WebApplicationType.NONE` — zero HTTP server, not scanned or started by the web app, requires explicit `--run-synthetic-benchmark`, supports `--dry-run`) that reuses `GeminiProviderAdapter`, `GeminiModelValidator`, `SyntheticFixtureCatalog` (`S1`–`S8` only), `FinancialSummaryPromptBuilder`, `AiGuardrailValidator`, and `AiUsageGuard` without accepting arbitrary files or prompts.
+  * **Future production-authorized inference:** External HTTP inference remains disabled until dedicated production authorization and distributed quota architecture are approved and implemented.
+* **Provider Abstraction (`com.vier.pesopilot.ai.provider`):**
+  * `AiProviderAdapter` isolates provider mechanics from gateway/business logic.
+  * `GeminiProviderAdapter` uses Spring Boot 4's built-in `RestClient` + `JdkClientHttpRequestFactory` (`HttpClient.Redirect.NEVER`) calling `POST /v1beta/models/{model}:generateContent` with `x-goog-api-key`, bounded connect/read timeouts, `maxOutputTokens=2048`, UPPERCASE model-aware `thinkingLevel` (`LOW` default on `gemini-4-hydrogen`), omitted deprecated `temperature`, zero automatic retries, thought-part filtering (`part.thought == true`), strict `finishReason == "STOP"` enforcement (`MAX_TOKENS` -> `502`), complete `usageMetadata` extraction, and sanitized error translation (401/403/404/5xx -> 503, 429 -> 429, timeout -> 504, safety block -> 422, truncation/malformed -> 502).
+  * Benchmark-selected default model: `GEMINI_MODEL=gemini-3.5-flash-lite` (`GEMINI_THINKING_LEVEL=MINIMAL`); supported configurable alternative: `gemini-4-hydrogen` (`GEMINI_THINKING_LEVEL=LOW`); zero silent fallback between paid models.
+* **Security, Consent, Scope Stripping & Bounded Usage Guard:**
+  * `ProviderBackedAiExecutionPort` enforces constant-time access token check (`X-PesoPilot-Gateway-Token`), explicit consent header (`X-PesoPilot-Cloud-Ai-Consent: true`), server-owned synthetic catalog check when `AI_SYNTHETIC_ONLY=true`, bounded `AiUsageGuard` (per-client sliding-window RPM with idle-key eviction and `maxTrackedClients=256` fail-closed cap, atomic admission ordering, UTC daily cap, concurrency semaphore — single-JVM volatile controls, not a guaranteed monetary billing cap), independent server-side `FinancialSummaryPromptBuilder` (stripping nested `goal`/`goals`/`health` paragraphs & recommendations, preserving authoritative `PHP` currency), and `AiGuardrailValidator`.
+  * Logs record privacy-safe operational metadata only (`requestId`, `provider`, `model`, `latencyMs`, `promptTokens`, `outputTokens`, `thoughtsTokens`, `totalTokens`, `cachedContentTokens`, `toolUsePromptTokens`, `serviceTier`, `finishReason`); raw financial payloads, prompts, and credentials are never logged.
+* **Streaming:** `POST /api/v1/ai/explanations/stream` remains fail-closed via `UnavailableAiStreamingExecutionPort` (`503`).
+
+---
+
 # Approval Rule
 
 This document is approved only if it remains aligned with:

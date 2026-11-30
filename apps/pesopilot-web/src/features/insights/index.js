@@ -33,6 +33,21 @@ export {
   INCOME_RULE_STATUS,
 } from './models/incomeRuleResult.js'
 export {
+  CUTOFF_TREND,
+  createCutoffInsight,
+  createEmptyCutoffMetrics,
+} from './models/cutoffInsight.js'
+export {
+  CUTOFF_RULE_STATUS,
+  createCutoffRuleResult,
+} from './models/cutoffRuleResult.js'
+export { generateCutoffInsight } from './rules/cutoff/cutoffEngine.js'
+export {
+  CUTOFF_RULE_IDS,
+  CUTOFF_RULE_WEIGHTS,
+  cutoffRuleRegistry,
+} from './rules/cutoff/cutoffRuleRegistry.js'
+export {
   createEmptySavingsMetrics,
   createSavingsInsight,
   SAVINGS_CONSISTENCY,
@@ -86,3 +101,45 @@ export {
   getInsightPriorityWeight,
 } from './utils/insightPriority.js'
 export { INSIGHT_SEVERITY } from './utils/insightSeverity.js'
+export {
+  createRecommendation,
+  RECOMMENDATION_DOMAINS,
+} from './models/recommendation.js'
+export { createRecommendationBundle } from './models/recommendationBundle.js'
+export { generateRecommendations } from './rules/recommendation/recommendationEngine.js'
+export { recommendationRuleRegistry } from './rules/recommendation/recommendationRuleRegistry.js'
+export {
+  DOMAINS_ORDER,
+  RECOMMENDATION_ACTION_KEYS,
+  RECOMMENDATION_RULE_IDS,
+} from './rules/recommendation/recommendationRuleConstants.js'
+export {
+  createFinancialSummary,
+  ENGINE_VERSION,
+  NARRATIVE_VERSION,
+  SUMMARY_TYPE,
+  SUMMARY_VERSION,
+} from './models/financialSummary.js'
+export {
+  createSummaryParagraph,
+  createSummarySection,
+} from './models/summarySection.js'
+export {
+  CANONICAL_SECTION_ORDER,
+  SECTION_CAPS,
+  SUMMARY_SECTION_TITLES,
+  SUMMARY_SECTION_TYPES,
+} from './summary/summaryConstants.js'
+export { generateFinancialSummary } from './summary/summaryEngine.js'
+export {
+  summaryHistoryService,
+  SUMMARY_HISTORY_TYPES,
+} from './services/summaryHistoryService.js'
+export {
+  AI_SUMMARY_ERROR_CODES,
+  AiSummaryError,
+  aiSummaryService,
+  createAiSummaryService,
+} from './services/aiSummaryService.js'
+export { useAiSummary } from './hooks/useAiSummary.js'
+export { AiSummaryCard } from './components/AiSummaryCard.jsx'

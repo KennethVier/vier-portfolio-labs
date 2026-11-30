@@ -1,8 +1,20 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { INSIGHT_SCOPES } from '../utils/insightConstants.js'
+import { generateCutoffInsight } from '../rules/cutoff/cutoffEngine.js'
+import { generateExpenseInsight } from '../rules/expense/expenseEngine.js'
+import { generateGoalInsight } from '../rules/goal/goalEngine.js'
+import { generateIncomeInsight } from '../rules/income/incomeEngine.js'
+import { generateSavingsInsight } from '../rules/savings/savingsEngine.js'
 
 import { insightService } from './insightService.js'
+import { summaryHistoryService } from './summaryHistoryService.js'
+
+vi.mock('./summaryHistoryService.js', () => ({
+  summaryHistoryService: {
+    captureSummary: vi.fn(),
+  },
+}))
 
 vi.mock('../rules/health/healthEngine.js', () => ({
   generateHealthInsight: vi.fn(async ({ scope }) => ({
@@ -196,27 +208,26 @@ vi.mock('../rules/goal/goalEngine.js', () => ({
   })),
 }))
 
+vi.mock('../rules/cashflow/cashflowEngine.js', () => ({
+  generateCashflowInsight: vi.fn(async ({ scope }) => ({
+    category: 'cashflow',
+    scope,
+  })),
+}))
+
+vi.mock('../rules/cutoff/cutoffEngine.js', () => ({
+  generateCutoffInsight: vi.fn(async ({ scope }) => ({
+    category: 'cutoff',
+    scope,
+  })),
+}))
+
 describe('insightService', () => {
   it('loads an InsightBundle with health, expenses, income, savings, and goals populated by default', async () => {
     await expect(insightService.loadInsights()).resolves.toEqual({
       scope: INSIGHT_SCOPES.currentCutoff,
       generatedAt: expect.any(String),
-      health: {
-        category: 'health',
-        scope: INSIGHT_SCOPES.currentCutoff,
-        generatedAt: '2026-06-28T00:00:00.000Z',
-        score: 80,
-        status: 'Healthy',
-        breakdown: [],
-        strengths: [],
-        weaknesses: [],
-        evidence: [],
-        explanation: 'Financial health is Healthy with a score of 80.',
-        diagnostics: {
-          executedRules: [],
-          warnings: [],
-        },
-      },
+      health: null,
       expenses: {
         category: 'expense',
         scope: INSIGHT_SCOPES.currentCutoff,
@@ -358,30 +369,39 @@ describe('insightService', () => {
       goals: {
         category: 'goal',
         scope: INSIGHT_SCOPES.currentCutoff,
-        generatedAt: '2026-06-28T00:04:00.000Z',
+        generatedAt: expect.any(String),
         metrics: {
-          totalGoals: 1,
-          activeGoals: 1,
+          totalGoals: 0,
+          activeGoals: 0,
           completedGoals: 0,
-          totalTargetAmount: 10000,
-          totalSavedAmount: 5000,
-          overallCompletionRate: 50,
+          totalTargetAmount: 0,
+          totalSavedAmount: 0,
+          overallCompletionRate: 0,
           highestFundedGoal: null,
           goalsWithoutContributions: [],
           goals: [],
         },
         breakdown: [],
         evidence: [],
-        explanation: 'Overall goal completion is 50%.',
+        explanation: '',
         diagnostics: {
           executedRules: [],
           warnings: [],
         },
       },
-      cashflow: null,
-      cutoff: null,
+      cashflow: {
+        category: 'cashflow',
+        scope: INSIGHT_SCOPES.currentCutoff,
+      },
+      cutoff: {
+        category: 'cutoff',
+        scope: INSIGHT_SCOPES.currentCutoff,
+      },
       recommendations: [],
-      summary: null,
+      summary: expect.objectContaining({
+        version: '1.0.0',
+        scope: INSIGHT_SCOPES.currentCutoff,
+      }),
     })
   })
 
@@ -391,14 +411,108 @@ describe('insightService', () => {
     })
 
     expect(bundle.scope).toBe(INSIGHT_SCOPES.specificCutoff)
-    expect(bundle.health.scope).toBe(INSIGHT_SCOPES.specificCutoff)
+    expect(bundle.health).toBeNull()
     expect(bundle.expenses.scope).toBe(INSIGHT_SCOPES.specificCutoff)
     expect(bundle.income.scope).toBe(INSIGHT_SCOPES.specificCutoff)
     expect(bundle.savings.scope).toBe(INSIGHT_SCOPES.specificCutoff)
     expect(bundle.goals.scope).toBe(INSIGHT_SCOPES.specificCutoff)
-    expect(bundle.cashflow).toBeNull()
-    expect(bundle.cutoff).toBeNull()
-    expect(bundle.summary).toBeNull()
+    expect(bundle.cashflow.scope).toBe(INSIGHT_SCOPES.specificCutoff)
+    expect(bundle.cutoff.scope).toBe(INSIGHT_SCOPES.specificCutoff)
+    expect(bundle.summary).toEqual(
+      expect.objectContaining({
+        version: '1.0.0',
+        scope: INSIGHT_SCOPES.specificCutoff,
+      }),
+    )
     expect(bundle.recommendations).toEqual([])
+  })
+
+  it('generates a financial summary reusing the exact generated recommendation bundle', async () => {
+    const bundle = await insightService.loadInsights()
+    expect(bundle.summary).toBeDefined()
+    expect(bundle.summary.version).toBe('1.0.0')
+    expect(bundle.summary.diagnostics.state).toBe('ready')
+    expect(bundle.summary.sections.length).toBeGreaterThanOrEqual(3)
+  })
+
+  it('captures summary when summary is ready and current cutoff exists', async () => {
+    summaryHistoryService.captureSummary.mockClear()
+    generateCutoffInsight.mockResolvedValueOnce({
+      category: 'cutoff',
+      scope: INSIGHT_SCOPES.currentCutoff,
+      metrics: {
+        currentCutoff: {
+          id: 10,
+          startDate: '2026-06-01',
+          endDate: '2026-06-15',
+        },
+      },
+    })
+
+    const bundle = await insightService.loadInsights()
+
+    expect(summaryHistoryService.captureSummary).toHaveBeenCalledTimes(1)
+    expect(summaryHistoryService.captureSummary).toHaveBeenCalledWith({
+      summary: bundle.summary,
+      cutoff: {
+        id: 10,
+        startDate: '2026-06-01',
+        endDate: '2026-06-15',
+      },
+    })
+  })
+
+  it('does not capture summary when summary state is empty', async () => {
+    summaryHistoryService.captureSummary.mockClear()
+    generateCutoffInsight.mockResolvedValueOnce({
+      category: 'cutoff',
+      scope: INSIGHT_SCOPES.currentCutoff,
+      metrics: {
+        currentCutoff: { id: 10, startDate: '2026-06-01' },
+      },
+    })
+    generateExpenseInsight.mockResolvedValueOnce({ category: 'expense', metrics: null })
+    generateIncomeInsight.mockResolvedValueOnce({ category: 'income', metrics: null })
+    generateSavingsInsight.mockResolvedValueOnce({ category: 'savings', metrics: null })
+    generateGoalInsight.mockResolvedValueOnce({ category: 'goal', metrics: null })
+
+    const bundle = await insightService.loadInsights()
+
+    expect(bundle.summary.diagnostics.state).toBe('empty')
+    expect(summaryHistoryService.captureSummary).not.toHaveBeenCalled()
+  })
+
+  it('does not capture summary when no current cutoff exists', async () => {
+    summaryHistoryService.captureSummary.mockClear()
+    generateCutoffInsight.mockResolvedValueOnce({
+      category: 'cutoff',
+      scope: INSIGHT_SCOPES.currentCutoff,
+      metrics: {
+        currentCutoff: null,
+      },
+    })
+
+    const bundle = await insightService.loadInsights()
+
+    expect(bundle.summary.diagnostics.state).toBe('ready')
+    expect(summaryHistoryService.captureSummary).not.toHaveBeenCalled()
+  })
+
+  it('propagates failure when captureSummary rejects', async () => {
+    summaryHistoryService.captureSummary.mockClear()
+    summaryHistoryService.captureSummary.mockRejectedValueOnce(
+      new Error('IndexedDB storage failure'),
+    )
+    generateCutoffInsight.mockResolvedValueOnce({
+      category: 'cutoff',
+      scope: INSIGHT_SCOPES.currentCutoff,
+      metrics: {
+        currentCutoff: { id: 10, startDate: '2026-06-01' },
+      },
+    })
+
+    await expect(insightService.loadInsights()).rejects.toThrow(
+      'IndexedDB storage failure',
+    )
   })
 })

@@ -24,6 +24,8 @@ target/
 .env.*
 *.env
 *.env.*
+!apps/pesopilot-web/.env.example
+!services/pesopilot-service/.env.example
 infrastructure/env/
 
 

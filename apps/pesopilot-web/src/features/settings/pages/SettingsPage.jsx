@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { useSettingsStore } from '@/app/settingsStore.js'
+import { useCloudAiAuth } from '@/features/auth/useCloudAiAuth.js'
 import { SectionCard, StatusBadge } from '@/components/dashboard'
 import { DismissiblePageHelper } from '@/components/guidance/DismissiblePageHelper.jsx'
 import { useHeader } from '@/components/layout/headerContext.js'
@@ -11,11 +13,18 @@ import { Modal } from '@/components/ui/Modal.jsx'
 
 import { useSettings } from '../hooks/useSettings.js'
 import {
+  APPROVED_STORE_NAMES,
   SETTINGS_OPTIONS,
   settingsService,
 } from '../services/settingsService.js'
 
-const settingsSections = ['General', 'Appearance', 'Categorization', 'Data Management']
+const settingsSections = [
+  'General',
+  'Appearance',
+  'Categorization',
+  'AI & Privacy',
+  'Data Management',
+]
 
 function SettingsNavigation({ activeSection }) {
   return (
@@ -249,6 +258,135 @@ function CategorizationSection() {
               </Button>
             </Link>
           </PreferenceRow>
+        </div>
+      </SectionCard>
+    </section>
+  )
+}
+
+function AiPrivacySection({ isSaving, onUpdate, settings }) {
+  const cloudAiSessionRevoked = useSettingsStore(
+    (state) => state.cloudAiSessionRevoked,
+  )
+  const cloudAiAuth = useCloudAiAuth()
+  const isConsentActive =
+    !cloudAiSessionRevoked && settings.cloudAiConsent === true
+
+  function handleToggleConsent() {
+    const nextConsent = !isConsentActive
+    onUpdate({
+      cloudAiConsent: nextConsent,
+      aiMode: nextConsent ? 'cloud_ai' : 'rules_only',
+    })
+  }
+
+  return (
+    <section id="ai-&-privacy">
+      <SectionCard
+        title="AI & Privacy"
+        description="Control optional cloud AI financial explanations routed through PesoPilot's backend gateway."
+        actions={
+          <StatusBadge tone={isConsentActive ? 'info' : 'neutral'}>
+            {isConsentActive ? 'Cloud AI Consent Active' : 'Rules Only (Offline)'}
+          </StatusBadge>
+        }
+      >
+        <div className="divide-y divide-outline-variant overflow-hidden rounded border border-outline-variant">
+          <div className="flex flex-col justify-between gap-4 p-4 md:flex-row md:items-center">
+            <div className="max-w-xl space-y-1.5">
+              <p className="font-body-md text-body-md font-semibold text-on-surface">
+                Cloud AI Financial Summaries (Google Gemini)
+              </p>
+              <p className="font-body-sm text-body-sm text-on-surface-variant">
+                Disabled by default. Requires an internet connection. When enabled and you explicitly click{' '}
+                <strong>Explain with AI</strong>, PesoPilot transmits only aggregated cutoff summaries,
+                category totals, and deterministic recommendations to PesoPilot&apos;s backend AI gateway.
+                Raw transaction histories, notes, and credentials are never sent.
+              </p>
+            </div>
+
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <Button
+                id="cloud-ai-consent-toggle"
+                data-testid="cloud-ai-consent-toggle"
+                variant={isConsentActive ? 'secondary' : 'primary'}
+                disabled={isSaving}
+                onClick={handleToggleConsent}
+              >
+                <span className="material-symbols-outlined text-sm">
+                  {isConsentActive ? 'gpp_bad' : 'verified_user'}
+                </span>
+                {isConsentActive ? 'Revoke Cloud AI Consent' : 'Enable Cloud AI Consent'}
+              </Button>
+            </div>
+          </div>
+
+          <div
+            className="flex flex-col justify-between gap-4 p-4 md:flex-row md:items-center"
+            data-testid="settings-cloud-ai-account-row"
+          >
+            <div className="max-w-xl space-y-1">
+              <p className="font-body-md text-body-md font-semibold text-on-surface">
+                Cloud AI Account (Optional — Google OAuth)
+              </p>
+              {!cloudAiAuth.isConfigured ? (
+                <p className="font-body-sm text-body-sm text-on-surface-variant">
+                  Not configured in this environment. All personal finance features work offline
+                  without an account.
+                </p>
+              ) : cloudAiAuth.isAuthenticated ? (
+                <p className="font-body-sm text-body-sm text-on-surface-variant">
+                  Signed in{cloudAiAuth.userEmail ? ` as ${cloudAiAuth.userEmail}` : ''} for
+                  optional Cloud AI gateway authorization. Local financial data never syncs to
+                  Supabase.
+                </p>
+              ) : (
+                <p className="font-body-sm text-body-sm text-on-surface-variant">
+                  {cloudAiAuth.sessionExpired
+                    ? 'Your Cloud AI session expired. Sign in with Google to re-authorize optional Cloud AI.'
+                    : 'Sign in with an authorized Google account to use optional Cloud AI summaries. Not required for offline personal finance tracking.'}
+                </p>
+              )}
+              {cloudAiAuth.authError ? (
+                <p className="text-xs text-error" role="alert">
+                  {cloudAiAuth.authError}
+                </p>
+              ) : null}
+            </div>
+
+            {cloudAiAuth.isConfigured ? (
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                {cloudAiAuth.isAuthenticated ? (
+                  <Button
+                    id="settings-cloud-ai-signout"
+                    data-testid="settings-cloud-ai-signout"
+                    variant="secondary"
+                    disabled={cloudAiAuth.isBusy}
+                    onClick={() => cloudAiAuth.signOut()}
+                  >
+                    <span className="material-symbols-outlined text-sm">logout</span>
+                    Sign Out
+                  </Button>
+                ) : (
+                  <Button
+                    id="settings-cloud-ai-signin"
+                    data-testid="settings-cloud-ai-signin"
+                    variant="primary"
+                    disabled={cloudAiAuth.isBusy || cloudAiAuth.isLoading}
+                    onClick={() => cloudAiAuth.signInWithGoogle()}
+                  >
+                    <span className="material-symbols-outlined text-sm">login</span>
+                    Sign in with Google
+                  </Button>
+                )}
+              </div>
+            ) : null}
+          </div>
+
+          <div className="bg-surface-container-low p-4 text-body-sm text-on-surface-variant">
+            Deterministic insights, cashflow forecasts, and Budget Shock warnings always run locally
+            in IndexedDB and remain fully functional offline even when Cloud AI is disabled.
+          </div>
         </div>
       </SectionCard>
     </section>
@@ -504,7 +642,7 @@ export function SettingsPage() {
     try {
       setLocalError('')
       const backupData = await readJsonFile(file)
-      settingsService.validateBackupData(backupData)
+      settingsService.validateBackupData(backupData, { requireComplete: true })
       setPendingImportData(backupData)
       setIsImportModalOpen(true)
     } catch (importError) {
@@ -513,9 +651,14 @@ export function SettingsPage() {
   }
 
   async function handleConfirmImport() {
-    await importData(pendingImportData)
-    setPendingImportData(null)
-    setIsImportModalOpen(false)
+    try {
+      await importData(pendingImportData, { requireComplete: true })
+    } catch {
+      // Transaction or pre-commit validation error is surfaced via useSettings
+    } finally {
+      setPendingImportData(null)
+      setIsImportModalOpen(false)
+    }
   }
 
   async function handleConfirmReset() {
@@ -565,7 +708,7 @@ export function SettingsPage() {
               <DismissiblePageHelper
                 pageKey="settings"
                 title="Local-first settings"
-                message="Settings control local preferences, backups, and advanced categorization. Salary, AI, tax, notifications, and cloud sync are intentionally not active here yet."
+                message="Settings control local preferences, backups, optional Cloud AI consent, and categorization. Core financial records remain stored locally in IndexedDB."
               />
 
               <GeneralSection
@@ -579,6 +722,11 @@ export function SettingsPage() {
                 settings={settings}
               />
               <CategorizationSection />
+              <AiPrivacySection
+                isSaving={isSaving}
+                onUpdate={updateSetting}
+                settings={settings}
+              />
               <DataManagementSection
                 fileInputRef={fileInputRef}
                 isSaving={isSaving}
@@ -595,10 +743,10 @@ export function SettingsPage() {
                     </p>
                     <p className="text-body-sm text-on-surface-variant">
                       Salary configuration remains in Salary Cutoff and Income.
-                      AI, tax, notifications, and cloud sync are not active here.
+                      Tax, notifications, user accounts, and cloud database sync are not part of MVP.
                     </p>
                   </div>
-                  <StatusBadge tone="neutral">No backend calls</StatusBadge>
+                  <StatusBadge tone="neutral">Local IndexedDB</StatusBadge>
                 </div>
               </div>
             </div>
@@ -608,7 +756,17 @@ export function SettingsPage() {
 
       <ConfirmationModal
         confirmationPhrase="IMPORT"
-        description="Importing replaces existing local PesoPilot data."
+        description={
+          pendingImportData
+            ? `Importing will replace all local PesoPilot records across ${Object.keys(pendingImportData.stores || {}).filter((storeName) =>
+              APPROVED_STORE_NAMES.includes(storeName),
+            ).length
+            } stores with backup data${pendingImportData.exportedAt
+              ? ` exported on ${new Date(pendingImportData.exportedAt).toLocaleDateString()}`
+              : ''
+            }.`
+            : 'Importing replaces existing local PesoPilot data.'
+        }
         isOpen={isImportModalOpen}
         isSaving={isSaving}
         onClose={() => setIsImportModalOpen(false)}

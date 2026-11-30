@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import {
@@ -12,10 +12,16 @@ import { useHeader } from '@/components/layout/headerContext.js'
 import { EmptyState } from '@/components/ui/EmptyState.jsx'
 import { ErrorState } from '@/components/ui/ErrorState.jsx'
 import { LoadingState } from '@/components/ui/LoadingState.jsx'
-import { Modal } from '@/components/ui/Modal.jsx'
-import { AiQuickAddModal } from '@/features/manual-ai-expense/components/AiQuickAddModal.jsx'
 
 import { useDashboard } from '../hooks/useDashboard.js'
+
+const AiQuickAddModal = lazy(() =>
+  import('@/features/manual-ai-expense/components/AiQuickAddModal.jsx').then(
+    (module) => ({
+      default: module.AiQuickAddModal,
+    }),
+  ),
+)
 
 const currencyFormatter = new Intl.NumberFormat('en-PH', {
   currency: 'PHP',
@@ -24,6 +30,10 @@ const currencyFormatter = new Intl.NumberFormat('en-PH', {
 
 function formatMoney(value) {
   return currencyFormatter.format(value ?? 0)
+}
+
+function formatRate(value) {
+  return `${Math.round(Number(value) || 0)}%`
 }
 
 function getAlertToneClasses(tone) {
@@ -38,6 +48,11 @@ function getAlertToneClasses(tone) {
       icon: 'bg-error-container text-error',
       stripe: 'bg-error',
     },
+    neutral: {
+      border: 'border-outline-variant',
+      icon: 'bg-surface-container text-on-surface-variant',
+      stripe: 'bg-outline',
+    },
     stable: {
       border: 'border-secondary/20',
       icon: 'bg-secondary-container text-secondary',
@@ -50,10 +65,10 @@ function getAlertToneClasses(tone) {
     },
   }
 
-  return toneClasses[tone] ?? toneClasses.stable
+  return toneClasses[tone] ?? toneClasses.neutral
 }
 
-function BudgetShockAlert({ alert }) {
+function CashflowStatusAlert({ alert }) {
   const toneClasses = getAlertToneClasses(alert.tone)
 
   return (
@@ -75,13 +90,13 @@ function BudgetShockAlert({ alert }) {
           <p className="font-body-sm text-body-sm leading-relaxed text-on-surface-variant">
             {alert.message}
           </p>
-          <button
-            type="button"
+          <Link
+            to={alert.actionTo}
             className="flex items-center gap-1 font-body-sm font-semibold text-primary hover:underline"
           >
             {alert.actionLabel}
             <span className="material-symbols-outlined text-base">chevron_right</span>
-          </button>
+          </Link>
         </div>
       </div>
       <div className="mt-3 flex items-start gap-2 rounded border border-outline-variant bg-surface-container-low p-2.5">
@@ -94,7 +109,9 @@ function BudgetShockAlert({ alert }) {
   )
 }
 
-function SpendingOverview({ bars }) {
+function SpendingOverview({ bars, hasCurrentCutoff }) {
+  const hasSpending = bars.some((bar) => bar.amount > 0)
+
   return (
     <SectionCard
       title="Spending Overview"
@@ -105,24 +122,38 @@ function SpendingOverview({ bars }) {
         </span>
       }
     >
-      <div className="flex h-24 items-end justify-between gap-2 px-2">
-        {bars.map((bar) => (
-          <div
-            key={bar.label}
-            className="group relative flex-1 rounded-t-sm bg-primary transition-colors hover:bg-primary-container"
-            style={{ height: `${bar.percent}%` }}
-          >
-            <div className="absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-on-surface px-2 py-1 text-[10px] text-white opacity-0 transition-opacity group-hover:opacity-100">
-              {bar.label}: {formatMoney(bar.amount)}
-            </div>
+      {!hasCurrentCutoff ? (
+        <EmptyState
+          title="No active cutoff"
+          message="Create a salary cutoff to start current-cycle spending analysis."
+        />
+      ) : !hasSpending ? (
+        <EmptyState
+          title="No current-cycle spending"
+          message="Expenses assigned to this cutoff will appear in the spending overview."
+        />
+      ) : (
+        <>
+          <div className="flex h-24 items-end justify-between gap-2 px-2">
+            {bars.map((bar) => (
+              <div
+                key={bar.label}
+                className="group relative flex-1 rounded-t-sm bg-primary transition-colors hover:bg-primary-container"
+                style={{ height: `${bar.percent}%` }}
+              >
+                <div className="absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-on-surface px-2 py-1 text-[10px] text-white opacity-0 transition-opacity group-hover:opacity-100">
+                  {bar.label}: {formatMoney(bar.amount)}
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
-      <div className="mt-4 flex justify-between px-2 font-label-caps text-label-caps text-on-surface-variant">
-        {bars.map((bar) => (
-          <span key={bar.label}>{bar.label}</span>
-        ))}
-      </div>
+          <div className="mt-4 flex justify-between px-2 font-label-caps text-label-caps text-on-surface-variant">
+            {bars.map((bar) => (
+              <span key={bar.label}>{bar.label}</span>
+            ))}
+          </div>
+        </>
+      )}
     </SectionCard>
   )
 }
@@ -178,6 +209,7 @@ function AllocationMatrix({ rows }) {
                     <span className="flex items-center gap-2">
                       <span
                         className={['h-2.5 w-2.5 rounded-full', row.colorClassName].join(' ')}
+                        aria-hidden="true"
                       />
                       {row.category}
                     </span>
@@ -201,98 +233,127 @@ function AllocationMatrix({ rows }) {
   )
 }
 
-function AiUnavailableModal({ isOpen, onClose }) {
-  return (
-    <Modal
-      title="AI Features Are Underway"
-      description="PesoPilot v1.0 keeps your financial workflow local and review-first."
-      isOpen={isOpen}
-      onClose={onClose}
-      size="sm"
-      footer={
-        <button
-          type="button"
-          className="rounded bg-primary px-4 py-2 text-body-sm font-semibold text-on-primary transition-colors hover:bg-primary/90"
-          onClick={onClose}
-        >
-          Got it
-        </button>
-      }
-    >
-      <div className="space-y-3 text-body-sm text-on-surface-variant">
-        <p>
-          AI coaching, generated reports, and deeper financial insights are still
-          being prepared for a future phase.
-        </p>
-        <p>
-          For now, the dashboard uses local deterministic summaries from your
-          current cutoff, income, expenses, and savings records.
-        </p>
-      </div>
-    </Modal>
-  )
-}
-
-function AIFinancialCoach({ messages, onGenerateReport }) {
+function FinancialInsights({
+  hasCurrentCutoff,
+  summaryNarrative,
+  topRecommendations = [],
+}) {
   return (
     <section className="h-full rounded-lg bg-primary p-4 text-on-primary shadow-sm lg:col-span-4">
-      <div className="mb-3 flex items-center gap-2">
-        <span className="material-symbols-outlined">auto_awesome</span>
-        <h3 className="font-headline-sm text-headline-sm">AI Financial Coach</h3>
+      <div className="mb-3 flex items-start justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <span className="material-symbols-outlined">monitoring</span>
+          <h3 className="font-headline-sm text-headline-sm">Financial Insights</h3>
+        </div>
       </div>
       <div className="space-y-3">
-        {messages.map((message) => (
-          <div
-            key={message.label}
-            className="rounded border border-white/10 bg-white/10 p-2.5"
-          >
+        {summaryNarrative ? (
+          <div className="rounded border border-white/10 bg-white/10 p-2.5">
             <div className="mb-1 font-label-caps text-label-caps uppercase opacity-80">
-              {message.label}
+              Executive Summary
             </div>
-            <div className="font-body-md text-body-md">
-              {message.message}
-            </div>
+            <p className="font-body-md text-body-md leading-relaxed">
+              {summaryNarrative}
+            </p>
           </div>
-        ))}
-        <button
-          type="button"
-          className="mt-2 w-full rounded border border-white/30 py-2 font-body-md transition-colors hover:bg-white/10"
-          onClick={onGenerateReport}
+        ) : null}
+
+        {hasCurrentCutoff ? (
+          topRecommendations.length > 0 ? (
+            topRecommendations.map((rec) => (
+              <div
+                key={rec.id || rec.title}
+                className="rounded border border-white/10 bg-white/10 p-2.5"
+              >
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <span className="font-label-caps text-label-caps uppercase opacity-80">
+                    {rec.title}
+                  </span>
+                  {rec.rank ? (
+                    <span className="rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase">
+                      Rank #{rec.rank}
+                    </span>
+                  ) : null}
+                </div>
+                <p className="font-body-md text-body-md leading-relaxed">
+                  {rec.explanation}
+                </p>
+              </div>
+            ))
+          ) : (
+            <div className="rounded border border-white/10 bg-white/10 p-2.5">
+              <p className="font-body-sm text-body-sm opacity-90">
+                No priority recommendations available for this cutoff.
+              </p>
+            </div>
+          )
+        ) : (
+          <div className="rounded border border-white/10 bg-white/10 p-2.5">
+            <p className="font-body-sm text-body-sm opacity-90">
+              Create a salary cutoff to enable current-cycle insights and recommendations.
+            </p>
+          </div>
+        )}
+
+        <Link
+          to="/reports"
+          className="mt-2 block w-full rounded border border-white/30 py-2 text-center font-body-md transition-colors hover:bg-white/10"
         >
-          Generate Weekly Report
-        </button>
+          Open Reports
+        </Link>
       </div>
     </section>
   )
 }
 
-function NextCutoffCard({ currentCutoff, cutoffProgress }) {
+function NextCutoffCard({ currentCutoff, cutoffPerformance, cutoffProgress }) {
   return (
     <section className="border border-outline-variant bg-surface-container-lowest p-5 lg:col-span-4">
       <div className="flex items-start justify-between">
         <div>
           <span className="font-label-caps text-label-caps uppercase text-on-surface-variant">
-            Next Cutoff
+            Current Cutoff
           </span>
           <div className="mt-1 font-headline-sm text-headline-sm">
-            {currentCutoff?.endDate ?? 'No active cutoff'}
+            {currentCutoff ? `Ends ${currentCutoff.endDate}` : 'No active cutoff'}
           </div>
         </div>
         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-container">
           <span className="material-symbols-outlined text-primary">calendar_today</span>
         </div>
       </div>
-      <div className="mt-4 flex items-center gap-2">
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-container">
-          <div
-            className="h-full bg-primary"
-            style={{ width: `${cutoffProgress.progress}%` }}
-          />
+      {currentCutoff ? (
+        <>
+          <div className="mt-4 flex items-center gap-2">
+            <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-container">
+              <div
+                className="h-full bg-primary"
+                style={{ width: `${cutoffProgress.progress}%` }}
+              />
+            </div>
+            <span className="font-body-sm text-on-surface-variant">
+              {cutoffProgress.daysLeft} days left
+            </span>
+          </div>
+          {cutoffPerformance ? (
+            <div className="mt-3 border-t border-outline-variant pt-2 text-body-sm text-on-surface-variant">
+              {cutoffPerformance}
+            </div>
+          ) : null}
+        </>
+      ) : (
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <span className="font-body-sm text-on-surface-variant">
+            Create a cutoff to start current-cycle tracking.
+          </span>
+          <Link
+            to="/salary-cutoff"
+            className="whitespace-nowrap text-body-sm font-semibold text-primary hover:underline"
+          >
+            Create Cutoff
+          </Link>
         </div>
-        <span className="font-body-sm text-on-surface-variant">
-          {cutoffProgress.daysLeft} days left
-        </span>
-      </div>
+      )}
     </section>
   )
 }
@@ -421,7 +482,6 @@ function RecentTransactions({ className = '', transactions }) {
 
 export function DashboardPage() {
   const [isAiQuickAddOpen, setIsAiQuickAddOpen] = useState(false)
-  const [isAiUnavailableOpen, setIsAiUnavailableOpen] = useState(false)
   const { data, error, isLoading } = useDashboard()
   const { resetHeaderConfig, setHeaderConfig } = useHeader()
 
@@ -468,33 +528,53 @@ export function DashboardPage() {
 
           <KpiGrid columns={4}>
             <StatCard
-              label="Health Score"
-              value={data.healthScore ?? '--'}
-              tone="info"
-              valueSize="display"
-              icon={<span className="material-symbols-outlined text-lg">monitoring</span>}
-              progress={data.healthScore ?? undefined}
-              helperText={data.healthScore === null ? 'No current cutoff data' : 'Current cycle score'}
-            />
-            <StatCard
-              label="Expected Income"
-              value={formatMoney(data.cashflow?.expectedIncome)}
-              helperText={data.currentCutoff?.endDate ? `Due by ${data.currentCutoff.endDate}` : 'No active cutoff'}
+              label="Actual Income"
+              value={data.currentCutoff ? formatMoney(data.insights?.income?.metrics?.totalIncome ?? data.cashflow?.actualIncome) : '--'}
+              helperText={
+                data.currentCutoff
+                  ? (data.insights?.income?.metrics?.missingIncome?.missing
+                      ? `Shortfall ${formatMoney(data.insights.income.metrics.missingIncome.gap)}`
+                      : `Expected ${formatMoney(data.currentCutoff.expectedIncome ?? data.cashflow?.expectedIncome)}`)
+                  : 'No active cutoff'
+              }
               tone="neutral"
               icon={<span className="material-symbols-outlined text-lg">payments</span>}
             />
             <StatCard
               label="Total Expenses"
-              value={formatMoney(data.cashflow?.totalExpenses)}
-              helperText={data.expenseHelperText}
+              value={data.currentCutoff ? formatMoney(data.insights?.expenses?.metrics?.totalExpenses ?? data.cashflow?.totalExpenses) : '--'}
+              helperText={data.currentCutoff ? data.expenseHelperText : 'No active cutoff'}
               tone="neutral"
               icon={<span className="material-symbols-outlined text-lg">receipt_long</span>}
             />
             <StatCard
+              label="Total Savings"
+              value={data.currentCutoff ? formatMoney(data.insights?.savings?.metrics?.totalSavings ?? data.cashflow?.totalSavings) : '--'}
+              helperText={
+                data.currentCutoff
+                  ? `Savings rate ${formatRate(data.insights?.savings?.metrics?.savingsRate?.rate ?? data.cashflow?.savingsRate)}`
+                  : 'No active cutoff'
+              }
+              tone="neutral"
+              icon={<span className="material-symbols-outlined text-lg">savings</span>}
+            />
+            <StatCard
               label="Remaining Cash"
-              value={formatMoney(data.cashflow?.remainingCash)}
-              helperText={(data.cashflow?.remainingCash ?? 0) >= 0 ? 'Net Surplus' : 'Deficit Risk'}
-              tone={(data.cashflow?.remainingCash ?? 0) >= 0 ? 'info' : 'critical'}
+              value={data.currentCutoff ? formatMoney(data.insights?.cashflow?.metrics?.remainingCash ?? data.cashflow?.remainingCash) : '--'}
+              helperText={
+                data.currentCutoff
+                  ? (data.insights?.cashflow?.metrics?.position && data.insights.cashflow.metrics.position !== 'No Data'
+                      ? `${data.insights.cashflow.metrics.position} Position`
+                      : 'Tracked for cutoff')
+                  : 'No active cutoff'
+              }
+              tone={
+                !data.currentCutoff
+                  ? 'neutral'
+                  : data.insights?.cashflow?.metrics?.position === 'Negative'
+                    ? 'critical'
+                    : 'info'
+              }
               icon={<span className="material-symbols-outlined text-lg">account_balance_wallet</span>}
             />
           </KpiGrid>
@@ -502,20 +582,20 @@ export function DashboardPage() {
           <QuickActions onAiQuickAdd={() => setIsAiQuickAddOpen(true)} />
 
           {isAiQuickAddOpen ? (
-            <AiQuickAddModal
-              isOpen={isAiQuickAddOpen}
-              onClose={() => setIsAiQuickAddOpen(false)}
-            />
+            <Suspense fallback={null}>
+              <AiQuickAddModal
+                isOpen={isAiQuickAddOpen}
+                onClose={() => setIsAiQuickAddOpen(false)}
+              />
+            </Suspense>
           ) : null}
 
-          <AiUnavailableModal
-            isOpen={isAiUnavailableOpen}
-            onClose={() => setIsAiUnavailableOpen(false)}
-          />
-
           <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
-            <BudgetShockAlert alert={data.budgetAlert} />
-            <SpendingOverview bars={data.spendingOverview} />
+            <CashflowStatusAlert alert={data.budgetAlert} />
+            <SpendingOverview
+              bars={data.spendingOverview}
+              hasCurrentCutoff={Boolean(data.currentCutoff)}
+            />
           </div>
 
           <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
@@ -523,9 +603,10 @@ export function DashboardPage() {
               className="lg:col-span-8"
               transactions={data.recentTransactions}
             />
-            <AIFinancialCoach
-              messages={data.coachMessages}
-              onGenerateReport={() => setIsAiUnavailableOpen(true)}
+            <FinancialInsights
+              hasCurrentCutoff={Boolean(data.currentCutoff)}
+              summaryNarrative={data.summaryNarrative}
+              topRecommendations={data.topRecommendations}
             />
           </div>
 
@@ -533,6 +614,7 @@ export function DashboardPage() {
             <AllocationMatrix rows={data.allocationRows} />
             <NextCutoffCard
               currentCutoff={data.currentCutoff}
+              cutoffPerformance={data.cutoffPerformance}
               cutoffProgress={data.cutoffProgress}
             />
           </div>
