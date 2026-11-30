@@ -140,7 +140,7 @@ export function Sidebar({ isMobileOpen = false, onClose }) {
 
       {isMobileOpen ? (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <button type="button" className="absolute inset-0 bg-[#092925]/45" aria-label="Close navigation" onClick={onClose} />
+          <button type="button" className="absolute inset-0 bg-[#19314A]/45" aria-label="Close navigation" onClick={onClose} />
           <aside className="pesopilot-mobile-drawer relative flex h-full w-[min(86vw,340px)] flex-col bg-surface-container-lowest px-4 py-5 shadow-2xl">
             <div className="flex items-center justify-between gap-2">
               <Brand />

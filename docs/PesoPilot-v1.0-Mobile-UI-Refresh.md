@@ -5,7 +5,12 @@
 rules, ledger schema, financial data synchronization, provider adapters, auth,
 consent, database quotas, prices, hosting, or production release.
 
-## Direction: clarity and control
+## Direction: Calm Sky — clarity and control
+
+Owner selected Calm Sky on 2026-11-30. The reviewed blue palette replaces
+Forest Teal on the mobile development branch. Layout, data, workflows and
+semantic success/warning/critical colors remain unchanged. The app name and
+identifiers remain PesoPilot pending a separate naming decision.
 
 The supported mobile and desktop application uses one React design system.
 The original dense financial workstation is refreshed for everyday touch use,
@@ -19,14 +24,14 @@ production baseline remains unchanged until a reviewed release.
 
 | Token | Value | Purpose |
 | --- | --- | --- |
-| Background | #F5F8F6 | Quiet neutral canvas |
+| Background | #F3F7FB | Quiet neutral canvas |
 | Surface | #FFFFFF | White cards and controls |
-| Text | #172B29 | Primary text |
-| Muted text | #52645F | Supporting text |
-| Outline | #5D7168 | Accessible secondary labels |
-| Primary | #0F7666 | Teal action and active state |
-| Primary fixed | #D9F2E9 | Soft active-state background |
-| Balance hero | #103E37 to #14594C | Current cutoff cash balance |
+| Text | #243247 | Primary text |
+| Muted text | #52677C | Supporting text |
+| Outline | #5C7287 | Accessible secondary labels |
+| Primary | #396A9A | Muted blue action and active state |
+| Primary fixed | #DDEBF9 | Soft active-state background |
+| Balance hero | #244D74 to #3C6587 | Current cutoff cash balance |
 | Success | #19764E | Positive semantic indicators |
 | Warning | #91520B | Caution and budgets |
 | Critical | #B72E3B | Errors and negative conditions |

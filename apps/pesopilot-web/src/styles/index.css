@@ -104,7 +104,7 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
   background: var(--color-surface-container-lowest);
   border-top: 1px solid var(--color-outline-variant);
-  box-shadow: 0 -4px 22px rgba(21, 47, 40, .06);
+  box-shadow: 0 -4px 22px rgba(36, 77, 116, .07);
 }
 .pesopilot-bottom-item {
   display: flex;
@@ -165,9 +165,9 @@
   overflow: hidden;
   min-width: 0;
   border-radius: 20px;
-  background: linear-gradient(125deg, #103E37 0%, #14594C 100%);
+  background: linear-gradient(125deg, #244D74 0%, #3C6587 100%);
   padding: 22px;
-  box-shadow: 0 8px 22px rgba(16, 62, 55, 0.12);
+  box-shadow: 0 8px 22px rgba(36, 77, 116, .13);
 }
 .pesopilot-balance-decoration {
   position: absolute;
@@ -176,9 +176,9 @@
   right: -85px;
   width: 260px;
   height: 260px;
-  border: 30px solid rgba(179, 237, 218, .08);
+  border: 30px solid rgba(193, 222, 249, .11);
   border-radius: 50%;
-  box-shadow: 0 0 0 32px rgba(179, 237, 218, .055);
+  box-shadow: 0 0 0 32px rgba(193, 222, 249, .07);
   pointer-events: none;
 }
 .pesopilot-balance-metrics {

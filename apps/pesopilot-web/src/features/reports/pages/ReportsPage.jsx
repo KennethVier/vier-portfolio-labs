@@ -46,12 +46,12 @@ const chartColors = {
 }
 
 const pieColors = [
-  '#004ac6',
-  '#006c49',
-  '#784b00',
-  '#ba1a1a',
-  '#2563eb',
-  '#4edea3',
+  chartColors.primary,
+  chartColors.secondary,
+  chartColors.tertiary,
+  chartColors.error,
+  '#7D8DB6',
+  '#659C6F',
 ]
 
 const currencyFormatter = new Intl.NumberFormat('en-PH', {
