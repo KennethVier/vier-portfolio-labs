@@ -39,11 +39,8 @@ export function useSaleWorkflow(
     const count = Number(quantity)
     const unitPriceCentavos = agreedPrice.trim()
       ? parsePriceCentavos(agreedPrice)
-      : isSet && !catalogPrices
-        ? 15000
-        : product?.unitPriceCentavos
-    const priceBasis =
-      isSet && !catalogPrices ? 15000 : product?.unitPriceCentavos
+      : product?.unitPriceCentavos
+    const priceBasis = product?.unitPriceCentavos
     if (
       catalogPrices &&
       unitPriceCentavos !== priceBasis &&
@@ -119,8 +116,7 @@ export function useSaleWorkflow(
     setNotice('')
     setReview({
       ...preview,
-      listUnitPriceCentavos:
-        isSet && !catalogPrices ? 15000 : product.unitPriceCentavos,
+      listUnitPriceCentavos: product.unitPriceCentavos,
       priceReason: priceReason.trim(),
       productId,
       productName: isSet ? product.catalog.family + ' Set' : product.name,

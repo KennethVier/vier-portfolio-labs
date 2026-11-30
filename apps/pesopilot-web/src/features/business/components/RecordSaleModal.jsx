@@ -545,9 +545,7 @@ export function RecordSaleModal({
                     inputMode="decimal"
                     value={sale.agreedPrice}
                     placeholder={
-                      sale.isSet
-                        ? '150.00'
-                        : (sale.product.unitPriceCentavos / 100).toFixed(2)
+                      (sale.product.unitPriceCentavos / 100).toFixed(2)
                     }
                     onChange={(event) =>
                       sale.setAgreedPrice(event.target.value)

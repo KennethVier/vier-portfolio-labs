@@ -408,6 +408,25 @@ export function createBranchRepository(database, { userId, branchId }) {
         return product
       })
     },
+    async updatePricing(productId, expected, amounts) {
+      return database.transaction('rw', tables, async () => {
+        await requireAdmin()
+        const product = await database.branchCatalog.get(productId)
+        if (product?.realmId !== BUSINESS_REALM) throw new Error('Product not found.')
+        if (product.unitPriceCentavos !== expected.unitPriceCentavos ||
+            product.unitCostCentavos !== expected.unitCostCentavos)
+          throw new Error('Pricing changed. Cancel and reopen the product.')
+        if (Object.keys(amounts).some(key => !['unitPriceCentavos', 'unitCostCentavos'].includes(key)))
+          throw new Error('Only catalog amounts can be edited.')
+        const { unitPriceCentavos, unitCostCentavos } = amounts
+        if (!integer(unitPriceCentavos) || unitPriceCentavos < 1 ||
+            (unitCostCentavos !== undefined && (!integer(unitCostCentavos) || unitCostCentavos < 0)))
+          throw new Error('Invalid pricing.')
+        if (product.catalog?.type === 'Set' && Object.hasOwn(amounts, 'unitCostCentavos'))
+          throw new Error('Set purchase costs come from the selected pieces.')
+        await database.branchCatalog.update(productId, amounts)
+      })
+    },
     async setPrice(productId, priceCentavos) {
       return database.transaction('rw', tables, async () => {
         await requireAdmin()

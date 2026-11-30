@@ -17,6 +17,8 @@ it('gives Admin oversight without POS and Staff only branch operations', () => {
     expect(permitsBusinessPath(profile, '/business/products')).toBe(
       role === 'admin',
     )
+    expect(permitsBusinessPath(profile, '/business/pricing')).toBe(role === 'admin')
+    expect(permitsBusinessPath(profile, '/business/legacy-pricing')).toBe(role === 'admin')
     expect(permitsBusinessPath(profile, '/business/users')).toBe(
       role === 'admin',
     )

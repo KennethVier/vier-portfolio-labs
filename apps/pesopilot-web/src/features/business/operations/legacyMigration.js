@@ -19,6 +19,8 @@ export function prepareLegacyImport(input, branchId) {
       'This atomic migration slice supports backups up to 1 MiB. Use a reviewed batched migration for larger ledgers; nothing was changed.',
     )
   const backup = validateBusinessBackup(input)
+  if (backup.stores.auditEvents.some(event => event.type === 'cost_correction'))
+    throw new Error('Historical cost corrections require a reviewed branch migration. The original backup and ledger are unchanged.')
   if (backup.stores.products.some((p) => p.catalog?.sampleKey))
     throw new Error(
       'Archived/sample data requires separate owner review. Nothing was excluded or changed.',

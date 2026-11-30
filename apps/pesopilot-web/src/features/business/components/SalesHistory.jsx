@@ -3,7 +3,7 @@ import {
   productScentName,
   soldAs,
 } from '../services/salePresentation.js'
-import { summarizeProfit } from '../services/salesProfit.js'
+import { applyHistoricalCostCorrections, summarizeProfit } from '../services/salesProfit.js'
 import { downloadCsv } from './downloadCsv.js'
 import { useState } from 'react'
 import { getManilaDate } from '../services/dailyAuditService.js'
@@ -34,7 +34,7 @@ const months = Array.from({ length: 12 }, (_, index) =>
   ),
 )
 
-export function SalesHistory({ sales: history }) {
+export function SalesHistory({ sales: history, corrections = [] }) {
   const [period, setPeriod] = useState('All time')
   const today = getManilaDate()
   const [date, setDate] = useState(today)
@@ -60,7 +60,7 @@ export function SalesHistory({ sales: history }) {
   for (let offset = -4; offset <= 4; offset += 1)
     weekOptions.add(shiftDay(week, offset * 7))
   const selected = { Day: date, Week: week, Month: month, Year: year }[period]
-  const sales =
+  const matching =
     period === 'All time'
       ? history
       : history.filter(
@@ -68,6 +68,7 @@ export function SalesHistory({ sales: history }) {
             periodKey(getManilaDate(new Date(sale.confirmedAt)), period) ===
             selected,
         )
+  const sales = matching.map(sale => ({ ...sale, items: applyHistoricalCostCorrections(sale.items, corrections) }))
   const profit = summarizeProfit(sales.flatMap((sale) => sale.items))
   const units = sales.reduce(
     (sum, sale) =>
@@ -232,9 +233,10 @@ export function SalesHistory({ sales: history }) {
                   'Quantity',
                   'Unit price (PHP)',
                   'Line total (PHP)',
-                  'Purchase cost per piece (PHP)',
+                  'Effective purchase cost per piece (PHP)',
                   'Gross profit (PHP)',
                   'Payment',
+                  'Cost corrected',
                 ],
                 ...sales.flatMap((sale) =>
                   sale.items.map((item) => [
@@ -254,6 +256,7 @@ export function SalesHistory({ sales: history }) {
                           item.quantity * item.unitCostCentavos) /
                         100,
                     BUSINESS_PAYMENT_LABELS[sale.paymentMethod],
+                    item.costCorrected ? 'Yes' : 'No',
                   ]),
                 ),
               ])
@@ -288,6 +291,7 @@ export function SalesHistory({ sales: history }) {
                     'Unit price',
                     'Total',
                     'Payment',
+                  'Cost corrected',
                     'Details',
                   ].map((label) => (
                     <th key={label} scope="col" className="p-2">
