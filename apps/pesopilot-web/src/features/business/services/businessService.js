@@ -28,6 +28,11 @@ export function parsePriceCentavos(input) {
   return centavos
 }
 
+function parseUnitCost(value) {
+  const cost = String(value).trim()
+  return cost === '' ? undefined : /^0(?:\.0{1,2})?$/.test(cost) ? 0 : parsePriceCentavos(cost)
+}
+
 export const businessService = {
   listProducts: () => businessRepository.listProducts(),
   listSales: () => businessRepository.listSales(),
@@ -65,10 +70,32 @@ export const businessService = {
     return businessRepository.addProduct(product)
   },
 
+  correctHistoricalCost({ saleItemId, expectedCostCentavos, correctedCost, reason }) {
+    if (!Number.isSafeInteger(saleItemId) || saleItemId <= 0) throw new Error('Select a recorded sale item.')
+    if (expectedCostCentavos !== null &&
+        (!Number.isSafeInteger(expectedCostCentavos) || expectedCostCentavos < 0)) {
+      throw new Error('Reload the historical cost before correcting it.')
+    }
+    const correctedCostCentavos = parseUnitCost(correctedCost)
+    if (correctedCostCentavos === undefined) throw new Error('Enter the corrected purchase cost.')
+    const cleanReason = typeof reason === 'string' ? reason.trim() : ''
+    if (cleanReason.length < 5 || cleanReason.length > 240) {
+      throw new Error('Enter a correction reason (5–240 characters).')
+    }
+    return businessRepository.correctHistoricalCost({
+      saleItemId, expectedCostCentavos, correctedCostCentavos, reason: cleanReason,
+    })
+  },
+
   setUnitCost(productId, value) {
-    const cost = String(value).trim()
-    const unitCostCentavos = cost === '' ? undefined : /^0(?:\.0{1,2})?$/.test(cost) ? 0 : parsePriceCentavos(cost)
-    return businessRepository.setUnitCost(productId, unitCostCentavos)
+    return businessRepository.setUnitCost(productId, parseUnitCost(value))
+  },
+
+  updatePricing(productId, expected, { price, cost }) {
+    const amounts = { unitPriceCentavos: parsePriceCentavos(price) }
+    // A Set uses the actual costs of the physical pieces selected at sale time.
+    if (cost !== undefined) amounts.unitCostCentavos = parseUnitCost(cost)
+    return businessRepository.updatePricing(productId, expected, amounts)
   },
 
   adjustStock({ productId, quantity, direction, reason }) {

@@ -141,7 +141,7 @@ export const router = createBrowserRouter([
       { path: 'receipts', element: wrapLazyRoute(<ReceiptsPage />, 'Loading receipts') },
       { path: 'users', element: wrapLazyRoute(<UsersPage />, 'Loading users') },
       { path: 'audit', element: wrapLazyRoute(<BusinessAuditPage />, 'Loading daily audit') },
-      ...['inventory', 'history', 'settings'].map(screen => ({
+      ...['inventory', 'pricing', 'history', 'settings'].map(screen => ({
         path: screen, element: wrapLazyRoute(<BusinessAdminPage screen={screen} />, 'Loading business workspace'),
       })),
     ],

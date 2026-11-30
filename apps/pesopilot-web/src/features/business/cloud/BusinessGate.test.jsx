@@ -23,6 +23,7 @@ async function render(path = '/business') {
           <Route path="/business" element={<BusinessGate />}>
             <Route index element={<Protected />} />
             <Route path="users" element={<p>Manage users</p>} />
+            <Route path="pricing" element={<p>Manage selling prices and historical costs</p>} />
             <Route path="password" element={null} />
           </Route>
         </Routes>
@@ -75,6 +76,20 @@ it('redirects restored Staff away from Admin screens and removes POS after logou
   expect(db.cloud.logout).toHaveBeenCalledOnce()
   await emit({})
   expect(container.textContent).toContain('Sign in')
+})
+it('requires an Admin profile for direct Pricing and historical cost correction access', async () => {
+  await render('/business/pricing')
+  await emit({})
+  expect(container.textContent).toContain('Sign in')
+  expect(container.textContent).not.toContain('Manage selling prices')
+  await emit({ profile: { id: 'one', role: 'staff', enabled: true } })
+  expect(container.textContent).toContain('Signed in as staff')
+  expect(container.textContent).not.toContain('Manage selling prices')
+})
+it('permits Admin to open the protected Pricing page', async () => {
+  await render('/business/pricing')
+  await emit({ profile: { id: 'one', role: 'admin', enabled: true } })
+  expect(container.textContent).toContain('Manage selling prices and historical costs')
 })
 it('locks the page when profile verification fails', async () => {
   await render()
