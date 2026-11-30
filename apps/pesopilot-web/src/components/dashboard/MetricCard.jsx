@@ -27,7 +27,7 @@ export function MetricCard({
   return (
     <section
       className={[
-        'rounded border bg-surface-container-lowest p-3 shadow-sm shadow-slate-900/[0.02]',
+        'pesopilot-panel rounded-xl border bg-surface-container-lowest p-4 shadow-sm shadow-slate-900/[0.02]',
         toneStyles[tone] ?? toneStyles.neutral,
         className,
       ].join(' ')}
@@ -37,7 +37,7 @@ export function MetricCard({
       </p>
       <p
         className={[
-          'mt-2 font-mono text-base font-semibold leading-6',
+          'mt-2 font-heading tabular-nums text-lg font-semibold leading-6',
           alignment,
           valueToneStyles[tone] ?? valueToneStyles.neutral,
         ].join(' ')}

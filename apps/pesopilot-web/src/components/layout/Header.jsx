@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 import { useHeader } from '@/components/layout/headerContext.js'
 import { Button } from '@/components/ui/Button.jsx'
@@ -88,16 +88,23 @@ export function Header({ onMenuClick }) {
   }
 
   return (
-    <header className="sticky top-0 z-40 flex min-h-14 w-full items-center justify-between gap-3 border-b border-outline-variant bg-surface px-4 py-2 lg:ml-[240px] lg:h-14 lg:w-[calc(100%-240px)] lg:px-6 lg:py-0">
-      <div className="flex min-w-0 flex-1 items-center gap-6">
+    <header className="sticky top-0 z-40 flex min-h-16 w-full items-center justify-between gap-2 border-b border-outline-variant bg-surface-container-lowest px-4 py-2 lg:ml-[240px] lg:h-16 lg:w-[calc(100%-240px)] lg:px-7 lg:py-0">
+      <div className="flex min-w-0 flex-1 items-center gap-3 lg:gap-6">
         <button
           type="button"
-          className="rounded border border-outline-variant bg-surface-container-lowest p-1.5 text-on-surface-variant transition-colors hover:bg-surface-container lg:hidden"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container lg:hidden"
           aria-label="Open navigation"
           onClick={onMenuClick}
         >
           <span className="material-symbols-outlined text-xl">menu</span>
         </button>
+
+        {!showSearch ? (
+          <Link to="/dashboard" className="flex min-w-0 items-center gap-2 lg:hidden" aria-label="PesoPilot dashboard">
+            <img className="h-8 w-8 rounded-lg" src="/images/pesopilot-mark.svg" alt="" />
+            <span className="truncate font-heading text-lg font-bold tracking-tight text-on-surface">PesoPilot<span className="text-primary">.</span></span>
+          </Link>
+        ) : null}
 
         {showSearch ? (
           <div className="flex min-w-0 flex-1 items-center rounded-lg border border-outline-variant/30 bg-surface-container-low px-3 py-1.5 sm:max-w-64">
@@ -107,6 +114,7 @@ export function Header({ onMenuClick }) {
             <input
               className="w-full border-none bg-transparent p-0 text-body-sm outline-none focus:ring-0"
               placeholder={searchPlaceholder}
+              aria-label={searchPlaceholder || "Search"}
               type="text"
               value={searchValue}
               onChange={(event) => onSearchChange?.(event.target.value)}
@@ -126,7 +134,7 @@ export function Header({ onMenuClick }) {
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+      <div className="flex shrink-0 items-center gap-0.5 sm:gap-3">
         <div className="relative" ref={notificationRef}>
         <button
           type="button"
@@ -148,7 +156,7 @@ export function Header({ onMenuClick }) {
           <div
             role="dialog"
             aria-label="Notifications"
-            className="absolute right-0 top-11 z-50 w-[min(calc(100vw-2rem),360px)] rounded border border-outline-variant bg-surface-container-lowest shadow-[0_12px_32px_rgba(0,0,0,0.12)]"
+            className="pesopilot-notification-popover absolute right-0 top-11 z-50 w-[min(calc(100vw-2rem),360px)] rounded-xl border border-outline-variant bg-surface-container-lowest shadow-[0_12px_32px_rgba(0,0,0,0.12)]"
           >
             <div className="border-b border-outline-variant px-4 py-3">
               <p className="font-label-caps text-label-caps uppercase text-on-surface-variant">
@@ -225,7 +233,7 @@ export function Header({ onMenuClick }) {
           <span className="material-symbols-outlined">help_outline</span>
         </button>
 
-        <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-outline-variant bg-surface-container-highest text-[10px] font-bold text-on-surface-variant">
+        <div className="hidden h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-primary-fixed text-xs font-bold text-primary sm:flex">
           PP
         </div>
       </div>

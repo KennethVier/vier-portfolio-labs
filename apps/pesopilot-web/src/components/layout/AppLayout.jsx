@@ -16,7 +16,7 @@ import {
 import { Header } from './Header.jsx'
 import { HeaderProvider } from './HeaderContent.jsx'
 import { PageContainer } from './PageContainer.jsx'
-import { Sidebar } from './Sidebar.jsx'
+import { MobileNavigation, Sidebar } from './Sidebar.jsx'
 
 const CUTOFF_NOTICE_SESSION_KEY = 'pesopilot:no-current-cutoff-notice-dismissed'
 
@@ -139,6 +139,7 @@ export function AppLayout({ children }) {
 
         {startupStatus === 'ready' ? children : null}
       </PageContainer>
+      <MobileNavigation isMoreOpen={isMobileNavOpen} onMoreClick={() => setIsMobileNavOpen(true)} />
       <Modal
         description="PesoPilot is built around salary-funded spending cycles."
         footer={

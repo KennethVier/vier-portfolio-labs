@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 
+import { PageHeader } from '@/components/dashboard'
 import { useHeader } from '@/components/layout/headerContext.js'
 import { DismissiblePageHelper } from '@/components/guidance/DismissiblePageHelper.jsx'
 import { Button } from '@/components/ui/Button.jsx'
@@ -31,21 +32,21 @@ function ExpenseKpiCard({ helper, label, tone = 'content', value }) {
   }
 
   return (
-    <div className="border border-outline-variant bg-surface-container-lowest p-4">
-      <p className="mb-1 text-[11px] font-bold uppercase tracking-widest text-content-muted">
+    <div className="pesopilot-panel rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+      <p className="mb-2 text-xs font-semibold text-content-muted">
         {label}
       </p>
       <div className="flex flex-col items-start gap-1 2xl:flex-row 2xl:items-end 2xl:justify-between 2xl:gap-3">
         <span
           className={[
-            'min-w-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap font-mono text-xl font-semibold leading-7 sm:text-2xl 2xl:leading-8',
+            'min-w-0 max-w-full break-words font-heading text-lg font-bold leading-6 tracking-tight tabular-nums sm:text-2xl 2xl:leading-8',
             toneClasses[tone],
           ].join(' ')}
         >
           {value}
         </span>
         {helper ? (
-          <span className="shrink-0 whitespace-nowrap font-mono text-xs font-medium leading-4 text-content-muted 2xl:text-right 2xl:text-sm 2xl:leading-5">
+          <span className="text-xs font-medium leading-4 text-content-muted 2xl:text-right 2xl:text-sm 2xl:leading-5">
             {helper}
           </span>
         ) : null}
@@ -58,7 +59,7 @@ function ExpensesKpiGrid({ expenseKpis }) {
   const kpiHelperText = expenseKpis.currentCutoffId ? 'Current Cutoff' : 'No Current Cutoff'
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 2xl:grid-cols-4">
       <ExpenseKpiCard
         helper={kpiHelperText}
         label="Total Expenses"
@@ -95,18 +96,18 @@ function ExpensesActionBar({
   onFilterChange,
 }) {
   return (
-    <div className="sticky top-0 z-30 flex flex-col gap-2 bg-background py-2 xl:flex-row xl:items-center xl:justify-between">
+    <div className="pesopilot-expense-actions flex flex-col gap-3 bg-background py-2 xl:sticky xl:top-16 xl:z-30 xl:flex-row xl:items-center xl:justify-between">
       <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:items-center sm:justify-end xl:order-2">
         <Tooltip text="Parse a natural-language expense and send it to Expense Inbox">
           <Button variant="secondary" onClick={onAiQuickAdd}>
-            <span className="material-symbols-outlined text-lg">
+            <span className="material-symbols-outlined text-lg" aria-hidden="true">
               auto_awesome
             </span>
             AI Quick Add
           </Button>
         </Tooltip>
         <Button onClick={onAddExpense}>
-          <span className="material-symbols-outlined text-lg">
+          <span className="material-symbols-outlined text-lg" aria-hidden="true">
             add
           </span>
           Add Expense
@@ -135,7 +136,7 @@ function ExpenseLedgerPanel({
   pagination,
 }) {
   return (
-    <div className="overflow-hidden border border-outline-variant bg-surface-container-lowest">
+    <div className="overflow-hidden rounded-xl md:border md:border-outline-variant md:bg-surface-container-lowest">
       {isLoading ? (
         <div className="p-3">
           <LoadingState label="Loading expenses" />
@@ -225,7 +226,12 @@ export function ExpensesPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
+      <PageHeader
+        eyebrow="Transactions"
+        title="Expenses"
+        description="Track, review and organize your everyday spending."
+      />
       <ExpensesKpiGrid expenseKpis={expenseKpis} />
 
       <DismissiblePageHelper

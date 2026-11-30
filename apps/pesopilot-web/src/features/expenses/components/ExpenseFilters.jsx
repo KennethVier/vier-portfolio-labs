@@ -77,7 +77,7 @@ export function ExpenseFilters({
   if (compact) {
     return (
       <div className="grid gap-2 sm:flex sm:flex-wrap sm:items-center">
-        <label className="flex w-full items-center gap-2 border border-outline-variant bg-surface-container-lowest px-3 py-1.5 sm:w-auto sm:shrink-0">
+        <label className="flex min-h-10 w-full items-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 sm:w-auto sm:shrink-0">
           <span className="material-symbols-outlined text-body-sm text-on-surface-variant">calendar_today</span>
           <span className="sr-only">Date range</span>
           <select
@@ -94,7 +94,7 @@ export function ExpenseFilters({
           </select>
         </label>
 
-        <label className="flex w-full items-center gap-2 border border-outline-variant bg-surface-container-lowest px-3 py-1.5 sm:w-auto sm:shrink-0">
+        <label className="flex min-h-10 w-full items-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 sm:w-auto sm:shrink-0">
           <span className="material-symbols-outlined text-body-sm text-on-surface-variant">category</span>
           <span className="sr-only">Category</span>
           <select
@@ -111,7 +111,7 @@ export function ExpenseFilters({
           </select>
         </label>
 
-        <label className="flex w-full items-center gap-2 border border-outline-variant bg-surface-container-lowest px-3 py-1.5 sm:w-auto sm:shrink-0">
+        <label className="flex min-h-10 w-full items-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 sm:w-auto sm:shrink-0">
           <span className="material-symbols-outlined text-body-sm text-on-surface-variant">credit_card</span>
           <span className="sr-only">Payment method</span>
           <select
@@ -174,7 +174,7 @@ export function ExpenseFilters({
       <label className="block">
         <span className="mb-1 block text-xs font-semibold text-content">Category</span>
         <select
-          className="min-h-10 w-48 rounded border border-outline-variant bg-surface-container-lowest text-sm"
+          className="min-h-10 w-full min-w-0 rounded border border-outline-variant bg-surface-container-lowest text-sm"
           value={filters.categoryId}
           onChange={(event) => updateFilter('categoryId', event.target.value)}
         >
@@ -192,7 +192,7 @@ export function ExpenseFilters({
           Payment method
         </span>
         <select
-          className="min-h-10 w-48 rounded border border-outline-variant bg-surface-container-lowest px-3 text-sm"
+          className="min-h-10 w-full min-w-0 rounded border border-outline-variant bg-surface-container-lowest px-3 text-sm"
           value={filters.paymentMethod}
           onChange={(event) => updateFilter('paymentMethod', event.target.value)}
         >
@@ -208,7 +208,7 @@ export function ExpenseFilters({
       <label className="block">
         <span className="mb-1 block text-xs font-semibold text-content">From</span>
         <input
-          className="min-h-10 w-48 rounded border border-outline-variant bg-surface-container-lowest px-3 text-sm"
+          className="min-h-10 w-full min-w-0 rounded border border-outline-variant bg-surface-container-lowest px-3 text-sm"
           type="date"
           value={filters.startDate}
           onChange={(event) => updateFilter('startDate', event.target.value)}
@@ -218,7 +218,7 @@ export function ExpenseFilters({
       <label className="block">
         <span className="mb-1 block text-xs font-semibold text-content">To</span>
         <input
-          className="min-h-10 w-48 rounded border border-outline-variant bg-surface-container-lowest px-3 text-sm"
+          className="min-h-10 w-full min-w-0 rounded border border-outline-variant bg-surface-container-lowest px-3 text-sm"
           type="date"
           value={filters.endDate}
           onChange={(event) => updateFilter('endDate', event.target.value)}

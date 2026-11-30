@@ -1,6 +1,6 @@
 export function EmptyState({ action, title, message }) {
   return (
-    <div className="rounded border border-dashed border-outline-variant bg-surface-container-lowest p-4">
+    <div className="rounded-xl border border-dashed border-outline-variant bg-surface-container-low p-5">
       <h2 className="font-heading text-base font-semibold leading-6 text-content">
         {title}
       </h2>

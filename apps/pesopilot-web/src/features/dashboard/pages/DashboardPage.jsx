@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import {
-  KpiGrid,
   SectionCard,
   StatCard,
   StatusBadge,
@@ -68,13 +67,49 @@ function getAlertToneClasses(tone) {
   return toneClasses[tone] ?? toneClasses.neutral
 }
 
+function BalanceOverview({ data }) {
+  const hasCutoff = Boolean(data.currentCutoff)
+  const position = data.insights?.cashflow?.metrics?.position
+  const value = hasCutoff
+    ? formatMoney(data.insights?.cashflow?.metrics?.remainingCash ?? data.cashflow?.remainingCash)
+    : '--'
+  const helper = hasCutoff
+    ? (position && position !== 'No Data' ? `${position} Position` : 'Tracked for cutoff')
+    : 'No active cutoff'
+
+  return (
+    <section className="pesopilot-balance-hero" aria-label="Current cutoff balance">
+      <div className="pesopilot-balance-decoration" aria-hidden="true" />
+      <div className="relative flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-sm font-medium text-[#D1EAE2]">
+          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">account_balance_wallet</span>
+          Remaining Cash
+        </div>
+        <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white">PHP</span>
+      </div>
+      <p className="relative mt-4 break-words font-heading text-[34px] font-bold leading-tight tracking-[-0.055em] text-white tabular-nums sm:text-[40px]">{value}</p>
+      <p className={['relative mt-1.5 text-sm font-medium', position === 'Negative' ? 'text-[#FFD5D9]' : 'text-[#D1EAE2]'].join(' ')}>{helper}</p>
+      <div className="relative mt-4 flex items-end justify-between gap-3 border-t border-white/15 pt-3 sm:mt-6 sm:pt-4">
+        <div className="min-w-0">
+          <p className="text-[11px] text-[#B5D8CD]">Current cutoff</p>
+          <p className="mt-1 text-sm font-semibold text-white">{hasCutoff ? `Ends ${data.currentCutoff.endDate}` : 'Set up your first cycle'}</p>
+        </div>
+        <Link to={hasCutoff ? '/cashflow' : '/salary-cutoff'} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/20">
+          {hasCutoff ? 'View cashflow' : 'Create cutoff'}
+          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+        </Link>
+      </div>
+    </section>
+  )
+}
+
 function CashflowStatusAlert({ alert }) {
   const toneClasses = getAlertToneClasses(alert.tone)
 
   return (
     <section
       className={[
-        'relative flex h-full flex-col overflow-hidden border bg-surface-container-lowest p-4 lg:col-span-5',
+        'pesopilot-panel relative flex h-full flex-col overflow-hidden rounded-xl border bg-surface-container-lowest p-5 lg:col-span-5',
         toneClasses.border,
       ].join(' ')}
     >
@@ -134,12 +169,14 @@ function SpendingOverview({ bars, hasCurrentCutoff }) {
         />
       ) : (
         <>
-          <div className="flex h-24 items-end justify-between gap-2 px-2">
+          <div className="flex h-36 items-end justify-between gap-2 px-2">
             {bars.map((bar) => (
               <div
                 key={bar.label}
-                className="group relative flex-1 rounded-t-sm bg-primary transition-colors hover:bg-primary-container"
-                style={{ height: `${bar.percent}%` }}
+                className="group relative flex-1 rounded-t-lg bg-primary transition-colors hover:bg-primary-container"
+                style={{ height: `${bar.percent}%`, minHeight: bar.amount > 0 ? 4 : 0 }}
+                role="img"
+                aria-label={`${bar.label}: ${formatMoney(bar.amount)}`}
               >
                 <div className="absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-on-surface px-2 py-1 text-[10px] text-white opacity-0 transition-opacity group-hover:opacity-100">
                   {bar.label}: {formatMoney(bar.amount)}
@@ -160,7 +197,7 @@ function SpendingOverview({ bars, hasCurrentCutoff }) {
 
 function AllocationMatrix({ rows }) {
   return (
-    <section className="overflow-hidden border border-outline-variant bg-surface-container-lowest lg:col-span-8">
+    <section className="pesopilot-panel overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest lg:col-span-8">
       <div className="flex items-center justify-between border-b border-outline-variant p-5">
         <div>
           <h3 className="font-headline-sm text-headline-sm">Allocation Matrix</h3>
@@ -239,7 +276,7 @@ function FinancialInsights({
   topRecommendations = [],
 }) {
   return (
-    <section className="h-full rounded-lg bg-primary p-4 text-on-primary shadow-sm lg:col-span-4">
+    <section className="h-full rounded-xl bg-[#103E37] p-5 text-on-primary shadow-sm lg:col-span-4">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div className="flex items-center gap-2">
           <span className="material-symbols-outlined">monitoring</span>
@@ -308,7 +345,7 @@ function FinancialInsights({
 
 function NextCutoffCard({ currentCutoff, cutoffPerformance, cutoffProgress }) {
   return (
-    <section className="border border-outline-variant bg-surface-container-lowest p-5 lg:col-span-4">
+    <section className="pesopilot-panel rounded-xl border border-outline-variant bg-surface-container-lowest p-5 lg:col-span-4">
       <div className="flex items-start justify-between">
         <div>
           <span className="font-label-caps text-label-caps uppercase text-on-surface-variant">
@@ -360,47 +397,31 @@ function NextCutoffCard({ currentCutoff, cutoffPerformance, cutoffProgress }) {
 
 function QuickActions({ onAiQuickAdd }) {
   const actions = [
-    { icon: 'add', label: 'Expense', to: '/expenses' },
-    { icon: 'add', label: 'Income', to: '/income' },
-    { icon: 'add', label: 'Savings', to: '/savings' },
+    { icon: 'receipt_long', label: 'Expense', to: '/expenses' },
+    { icon: 'account_balance_wallet', label: 'Income', to: '/income' },
+    { icon: 'savings', label: 'Savings', to: '/savings' },
     { icon: 'inbox', label: 'Review Inbox', to: '/expense-inbox' },
   ]
 
   return (
-    <section className="border border-outline-variant bg-surface-container-lowest p-3">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <section className="pesopilot-panel rounded-xl border border-outline-variant bg-surface-container-lowest p-4 sm:p-5">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h3 className="font-label-caps text-label-caps uppercase text-on-surface-variant">
-            Quick Actions
-          </h3>
-          <p className="text-body-sm text-on-surface-variant">
-            Jump into common daily money workflows.
-          </p>
+          <h3 className="font-heading text-base font-semibold text-on-surface">Quick Actions</h3>
+          <p className="mt-0.5 text-body-sm text-on-surface-variant">Your everyday money tasks.</p>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-end">
-          <button
-            type="button"
-            className="inline-flex min-h-8 items-center justify-center gap-1.5 rounded border border-outline-variant bg-surface-container-lowest px-3 py-1.5 text-body-sm font-semibold text-on-surface transition-colors hover:border-primary hover:text-primary"
-            onClick={onAiQuickAdd}
-          >
-            <span className="material-symbols-outlined text-base">
-              auto_awesome
-            </span>
-            AI Quick Add
-          </button>
-          {actions.map((action) => (
-            <Link
-              key={action.to}
-              to={action.to}
-              className="inline-flex min-h-8 items-center justify-center gap-1.5 rounded border border-outline-variant bg-surface-container-lowest px-3 py-1.5 text-body-sm font-semibold text-on-surface transition-colors hover:border-primary hover:text-primary"
-            >
-              <span className="material-symbols-outlined text-base">
-                {action.icon}
-              </span>
-              {action.label}
-            </Link>
-          ))}
-        </div>
+      </div>
+      <div className="mt-4 grid grid-cols-5 gap-1.5 sm:gap-3">
+        <button type="button" className="pesopilot-quick-action" onClick={onAiQuickAdd}>
+          <span className="pesopilot-quick-action-icon pesopilot-quick-action-primary material-symbols-outlined" aria-hidden="true">auto_awesome</span>
+          <span>AI Quick Add</span>
+        </button>
+        {actions.map((action) => (
+          <Link key={action.to} to={action.to} className="pesopilot-quick-action">
+            <span className="pesopilot-quick-action-icon material-symbols-outlined" aria-hidden="true">{action.icon}</span>
+            <span>{action.label}</span>
+          </Link>
+        ))}
       </div>
     </section>
   )
@@ -410,7 +431,7 @@ function RecentTransactions({ className = '', transactions }) {
   return (
     <section
       className={[
-        'overflow-hidden border border-outline-variant bg-surface-container-lowest',
+        'pesopilot-panel overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest',
         className,
       ].join(' ')}
     >
@@ -445,8 +466,11 @@ function RecentTransactions({ className = '', transactions }) {
             return (
               <div
                 key={transaction.id}
-                className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 px-5 py-3 transition-colors hover:bg-surface-container-low"
+                className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-container-low sm:px-5"
               >
+                <span className={['grid h-10 w-10 shrink-0 place-items-center rounded-xl material-symbols-outlined', isPositive ? 'bg-secondary-container text-secondary' : transaction.type === 'savings' ? 'bg-primary-fixed text-primary' : 'bg-surface-container text-on-surface-variant'].join(' ')} aria-hidden="true">
+                  {isPositive ? 'south_west' : transaction.type === 'savings' ? 'savings' : 'north_east'}
+                </span>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusBadge
@@ -458,13 +482,13 @@ function RecentTransactions({ className = '', transactions }) {
                       {transaction.label}
                     </p>
                   </div>
-                  <p className="mt-1 font-data-mono text-body-sm text-on-surface-variant">
+                  <p className="mt-1 text-xs text-on-surface-variant">
                     {transaction.date}
                   </p>
                 </div>
                 <p
                   className={[
-                    'self-center whitespace-nowrap text-right font-data-mono text-body-md font-semibold',
+                    'self-center text-right font-heading text-body-md font-semibold tabular-nums break-words',
                     isPositive ? 'text-secondary' : 'text-on-surface',
                   ].join(' ')}
                 >
@@ -496,7 +520,7 @@ export function DashboardPage() {
   }, [resetHeaderConfig, setHeaderConfig])
 
   return (
-    <div className="space-y-6">
+    <div className="pesopilot-dashboard space-y-5 sm:space-y-6">
       {error ? (
         <ErrorState title="Unable to load dashboard" message={error} />
       ) : null}
@@ -505,6 +529,17 @@ export function DashboardPage() {
         <LoadingState label="Loading dashboard" />
       ) : (
         <>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Your money, in focus</p>
+              <h2 className="font-heading text-[28px] font-bold leading-tight tracking-tight text-on-surface sm:text-[34px]">Overview</h2>
+              <p className="mt-1.5 text-body-sm text-content-muted">A clearer view of your current salary cycle.</p>
+            </div>
+            <Link to="/salary-cutoff" className="hidden items-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2.5 text-body-sm font-semibold text-on-surface sm:flex">
+              <span className="material-symbols-outlined text-lg text-primary" aria-hidden="true">calendar_today</span>
+              {data.currentCutoff ? `${data.cutoffProgress.daysLeft} days left` : 'Manage cutoffs'}
+            </Link>
+          </div>
           <DismissiblePageHelper
             pageKey="dashboard"
             title={data.currentCutoff ? 'Current cutoff dashboard' : 'Create your first salary cutoff'}
@@ -526,7 +561,9 @@ export function DashboardPage() {
             }
           />
 
-          <KpiGrid columns={4}>
+          <div className="pesopilot-balance-grid">
+            <BalanceOverview data={data} />
+            <div className="pesopilot-balance-metrics">
             <StatCard
               label="Actual Income"
               value={data.currentCutoff ? formatMoney(data.insights?.income?.metrics?.totalIncome ?? data.cashflow?.actualIncome) : '--'}
@@ -537,15 +574,15 @@ export function DashboardPage() {
                       : `Expected ${formatMoney(data.currentCutoff.expectedIncome ?? data.cashflow?.expectedIncome)}`)
                   : 'No active cutoff'
               }
-              tone="neutral"
-              icon={<span className="material-symbols-outlined text-lg">payments</span>}
+              tone="success"
+              icon={<span className="material-symbols-outlined text-lg">south_west</span>}
             />
             <StatCard
               label="Total Expenses"
               value={data.currentCutoff ? formatMoney(data.insights?.expenses?.metrics?.totalExpenses ?? data.cashflow?.totalExpenses) : '--'}
               helperText={data.currentCutoff ? data.expenseHelperText : 'No active cutoff'}
               tone="neutral"
-              icon={<span className="material-symbols-outlined text-lg">receipt_long</span>}
+              icon={<span className="material-symbols-outlined text-lg">north_east</span>}
             />
             <StatCard
               label="Total Savings"
@@ -555,29 +592,11 @@ export function DashboardPage() {
                   ? `Savings rate ${formatRate(data.insights?.savings?.metrics?.savingsRate?.rate ?? data.cashflow?.savingsRate)}`
                   : 'No active cutoff'
               }
-              tone="neutral"
+              tone="info"
               icon={<span className="material-symbols-outlined text-lg">savings</span>}
             />
-            <StatCard
-              label="Remaining Cash"
-              value={data.currentCutoff ? formatMoney(data.insights?.cashflow?.metrics?.remainingCash ?? data.cashflow?.remainingCash) : '--'}
-              helperText={
-                data.currentCutoff
-                  ? (data.insights?.cashflow?.metrics?.position && data.insights.cashflow.metrics.position !== 'No Data'
-                      ? `${data.insights.cashflow.metrics.position} Position`
-                      : 'Tracked for cutoff')
-                  : 'No active cutoff'
-              }
-              tone={
-                !data.currentCutoff
-                  ? 'neutral'
-                  : data.insights?.cashflow?.metrics?.position === 'Negative'
-                    ? 'critical'
-                    : 'info'
-              }
-              icon={<span className="material-symbols-outlined text-lg">account_balance_wallet</span>}
-            />
-          </KpiGrid>
+            </div>
+          </div>
 
           <QuickActions onAiQuickAdd={() => setIsAiQuickAddOpen(true)} />
 

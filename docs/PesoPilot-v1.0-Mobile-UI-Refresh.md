@@ -1,0 +1,78 @@
+# PesoPilot Personal V1 — Mobile-first UI refresh
+
+**Status:** Implemented on the isolated mobile development branch; review and device acceptance pending.
+**Scope:** PesoPilot Personal V1 only. No changes to the Business POS, financial
+rules, ledger schema, financial data synchronization, provider adapters, auth,
+consent, database quotas, prices, hosting, or production release.
+
+## Direction: clarity and control
+
+The supported mobile and desktop application uses one React design system.
+The original dense financial workstation is refreshed for everyday touch use,
+while retaining the same reliable calculations and local-first model. The
+existing PesoPilot mark and self-hosted Inter, IBM Plex Sans, JetBrains Mono,
+and Material Symbols fonts are retained.
+
+This document amends the original visual reference on the mobile branch, not
+the behavior or financial authority of the existing Source of Truth. The
+production baseline remains unchanged until a reviewed release.
+
+| Token | Value | Purpose |
+| --- | --- | --- |
+| Background | #F5F8F6 | Quiet neutral canvas |
+| Surface | #FFFFFF | White cards and controls |
+| Text | #172B29 | Primary text |
+| Muted text | #52645F | Supporting text |
+| Outline | #5D7168 | Accessible secondary labels |
+| Primary | #0F7666 | Teal action and active state |
+| Primary fixed | #D9F2E9 | Soft active-state background |
+| Balance hero | #103E37 to #14594C | Current cutoff cash balance |
+| Success | #19764E | Positive semantic indicators |
+| Warning | #91520B | Caution and budgets |
+| Critical | #B72E3B | Errors and negative conditions |
+| Card radius | 16–20px | Rounded panels |
+| Mobile navigation | 5 tabs | Home, Expenses, Savings, Insights, More |
+
+The complete semantic palette remains in `src/styles/theme.css`, so the shared
+components update consistently. Use text and icons as well as color for status.
+No unrequested dark-mode behavior or remote asset/font dependency was introduced.
+
+## Screen changes
+
+- Overview: dedicated remaining cash hero using the existing canonical value,
+  actual income/expenses/savings totals, salary-cutoff state, quick actions,
+  existing risk messages, spending chart, recent records, recommendations,
+  allocation table, and cutoff details. No invented balance, trend, or financial
+  health score.
+- Expenses: explicit page heading, two-column mobile KPI layout, rounded
+  filters, category icon cards, touch-friendly forms, existing pagination and
+  search. Keep create/edit/delete confirmations and validated records.
+- Insights: shared readable cards, improved Gemini presentation; optional consent
+  and account checks are untouched. No generation triggered by visual refresh.
+- Shared shell: desktop grouped navigation, fixed mobile bottom tabs, More drawer
+  containing every existing primary route, notifications, help and safe areas.
+  Existing direct routes remain unchanged.
+- Shared controls: larger touch targets, responsive feedback/dialog layouts,
+  focus indicators, 16px mobile inputs, reduced-motion support and readable
+  numeric labels. Native device and assistive technology checks remain pending.
+
+## Evidence
+
+- Full original regression suite and four new responsive-navigation tests:
+  1,126 tests across 109 files passed.
+- Chromium browser smoke with ephemeral generated QA records and external
+  network blocked: 11 primary routes at 320px, 390px and 1440px, no page-level
+  horizontal overflow or script errors; mobile More drawer/navigation, expense
+  add/edit/delete and search passed. No real user records or external API calls.
+- Web production bundle and Android/iOS Capacitor asset sync passed. Android APK
+  and Xcode native compilation, real-device storage, keyboard, OAuth and Gemini
+  end-to-end tests remain pending.
+- Visual preview is based on actual rendered app screens with synthetic data.
+
+## Release gates
+
+1. Owner review of the proposed design and any revisions.
+2. Real Android/iOS installation and offline/online acceptance per the mobile
+   architecture plan. Verify touch, notch/home indicator, system keyboard,
+   app back behavior, native backup sharing and Google OAuth.
+3. PR review and approval before integration into master or production deployment.

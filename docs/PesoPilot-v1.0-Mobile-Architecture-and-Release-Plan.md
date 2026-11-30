@@ -1,6 +1,6 @@
 # PesoPilot Personal V1 — Mobile Architecture & Release Plan
 
-Status: Mobile foundation implemented; native binary/device acceptance pending
+Status: Mobile foundation and first design refresh implemented; native binary/device acceptance pending
 Date: 2026-11-30
 Scope: Personal V1 only. Owner selected Android **and** iOS. Existing web release at
 `fd2d5fc78e60c7b2d56390ae52813d6bf8763fad` is the baseline. No Business V2 changes.
@@ -41,8 +41,8 @@ Scope: Personal V1 only. Owner selected Android **and** iOS. Existing web releas
   disabled by manifest and extraction rules. iOS Documents sharing not enabled;
   OS-level backup/data protection behavior and secure session storage require
   device-level evaluation before release; do not claim absence of OS backups.
-- Safe-area layout support; full bottom navigation and refreshed visual system
-  deferred to design milestone.
+- Safe-area layout support, bottom navigation, and first visual refresh are now
+  implemented. See [Mobile-first UI refresh](PesoPilot-v1.0-Mobile-UI-Refresh.md).
 
 ## 3. Build / configuration
 
@@ -115,7 +115,8 @@ Foundation:
   Use existing backend and budget; confirm mobile CORS and no background calls.
 - [ ] Check Android OS backup exclusion and iOS data/session privacy, release build
   assets and credentials. Review platform store requirements before publication.
-- [ ] Design upgrade (separate phase), native UI QA and accessibility.
+- [x] Initial mobile-first visual refresh, desktop adaptation and browser QA.
+- [ ] Owner design acceptance, native UI QA and accessibility.
 - [ ] Owner approval before merging to master, live deployment, signed app store
   distribution, or new charges. No Business V2 files/worktrees affected.
 

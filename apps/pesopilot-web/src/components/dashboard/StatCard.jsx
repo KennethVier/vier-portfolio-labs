@@ -52,18 +52,18 @@ export function StatCard({
   return (
     <section
       className={[
-        'flex flex-col justify-between rounded-lg border bg-surface-container-lowest p-4 shadow-sm',
+        'pesopilot-panel flex min-w-0 flex-col justify-between rounded-xl border bg-surface-container-lowest p-4 shadow-sm shadow-slate-900/[0.03]',
         toneStyles[tone] ?? toneStyles.neutral,
         className,
       ].join(' ')}
     >
       <div className="mb-2 flex items-center justify-between">
-        <span className="font-label-caps text-label-caps uppercase text-outline">
+        <span className="font-body-sm text-body-sm font-semibold text-on-surface-variant">
           {label}
         </span>
 
         {icon ? (
-          <span className={valueStyles[tone] ?? valueStyles.neutral}>
+          <span className={['grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-surface-container-low', valueStyles[tone] ?? valueStyles.neutral].join(' ')}>
             {icon}
           </span>
         ) : null}
@@ -71,7 +71,7 @@ export function StatCard({
 
       <div
         className={[
-          'min-w-0 max-w-full overflow-hidden text-ellipsis whitespace-nowrap font-data-mono',
+          'min-w-0 max-w-full break-words font-heading font-semibold tabular-nums tracking-tight',
           valueSizeStyles[valueSize] ?? valueSizeStyles.headline,
           valueStyles[tone] ?? valueStyles.neutral,
         ].join(' ')}
@@ -94,7 +94,7 @@ export function StatCard({
       ) : null}
 
       {(helperText || trendLabel) ? (
-        <div className="mt-2 flex items-center gap-1 text-body-sm text-on-surface-variant">
+        <div className="mt-2 flex flex-wrap items-center gap-1 text-body-sm text-on-surface-variant">
           {helperText ? <span>{helperText}</span> : null}
 
           {trendLabel ? (

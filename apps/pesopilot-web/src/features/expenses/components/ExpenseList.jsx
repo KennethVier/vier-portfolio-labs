@@ -35,7 +35,7 @@ export function ExpenseList({ categories, expenses, onDelete, onEdit }) {
 
   return (
     <>
-      <div className="hidden overflow-hidden rounded border border-outline-variant bg-surface-container-lowest md:block">
+      <div className="hidden overflow-x-auto rounded-xl bg-surface-container-lowest md:block">
         <table className="w-full border-collapse text-left text-sm">
           <thead className="bg-surface-container">
             <tr>

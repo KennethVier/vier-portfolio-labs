@@ -150,11 +150,11 @@ export function AiSummaryCard({
       data-testid="ai-summary-container"
     >
       {/* Header bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant bg-surface-container-low px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant bg-primary-fixed px-5 py-4">
         <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-primary text-xl">auto_awesome</span>
+          <span className="material-symbols-outlined grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-container-lowest text-primary text-xl">auto_awesome</span>
           <div>
-            <h2 className="font-label-caps text-label-caps uppercase text-on-surface-variant">
+            <h2 className="font-heading text-base font-semibold text-on-surface">
               AI Financial Summary
             </h2>
             <p className="text-body-sm text-on-surface-variant">
@@ -167,7 +167,7 @@ export function AiSummaryCard({
           {cloudAiConsent ? (
             <>
               <span
-                className="inline-flex items-center gap-1 rounded bg-primary-container/60 px-2 py-0.5 text-xs font-semibold text-on-primary-container"
+                className="inline-flex items-center gap-1 rounded-full bg-primary-fixed px-2 py-0.5 text-xs font-semibold text-on-primary-fixed-variant"
                 data-testid="ai-consent-active-badge"
               >
                 <span className="material-symbols-outlined text-xs">cloud_done</span>

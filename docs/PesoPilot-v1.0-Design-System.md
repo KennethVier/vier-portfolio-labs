@@ -4,6 +4,8 @@ Version: 1.0
 
 Status: Approved Draft
 
+Mobile development branch amendment: [PesoPilot Personal V1 — Mobile-first UI refresh](PesoPilot-v1.0-Mobile-UI-Refresh.md). That document supersedes legacy visual tokens and shell layout only for the isolated mobile design preview, pending owner and release review. Financial behavior is unchanged.
+
 Derived From:
 
 * 00-source-of-truth.md
