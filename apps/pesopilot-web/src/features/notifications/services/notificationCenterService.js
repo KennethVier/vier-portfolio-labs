@@ -1,3 +1,5 @@
+import { cutoffService } from '@/features/salary-cutoff/services/cutoffService.js'
+import { isIndependentRhythm } from '@/features/rhythm/services/rhythmModel.js'
 import { INBOX_STATUS } from '@/features/expense-inbox/constants/expenseInboxConstants.js'
 import { cutoffWorkflowReminderService } from '@/features/salary-cutoff/services/cutoffWorkflowReminderService.js'
 import { budgetShockAlertRepository } from '@/lib/db/repositories/budgetShockAlertRepository.js'
@@ -117,7 +119,7 @@ function deduplicateActiveBudgetShockAlerts(alerts) {
 
 export const notificationCenterService = {
   async loadNotifications(options = {}) {
-    const [workflowNotifications, inboxRecords, shockAlerts] = await Promise.all([
+    const [workflowNotifications, inboxRecords, shockAlerts, currentPeriod] = await Promise.all([
       cutoffWorkflowReminderService.loadReminders(options),
       detectedExpenseRepository.findAll(),
       budgetShockAlertRepository.findByLevel('red').then(async (reds) => {
@@ -125,9 +127,12 @@ export const notificationCenterService = {
         const active = [...reds, ...oranges].filter((a) => a.status === 'active')
         return deduplicateActiveBudgetShockAlerts(active)
       }).catch(() => []),
+      cutoffService.findCurrentCutoff(),
     ])
     const inboxResult = buildInboxNotifications(inboxRecords)
-    const shockNotifications = shockAlerts.map(buildBudgetShockNotification)
+    const shockNotifications = currentPeriod && !isIndependentRhythm(currentPeriod)
+      ? shockAlerts.filter((alert) => String(alert.cutoffId) === String(currentPeriod.id)).map(buildBudgetShockNotification)
+      : []
     const activeCount =
       workflowNotifications.length + inboxResult.activeCount + shockNotifications.length
 

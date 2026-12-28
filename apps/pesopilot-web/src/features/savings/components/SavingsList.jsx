@@ -28,7 +28,7 @@ export function SavingsList({ emptyAction, onDelete, onEdit, savings }) {
 
   return (
     <>
-      <div className="hidden overflow-hidden rounded border border-outline-variant bg-surface-container-lowest md:block">
+      <div className="hidden overflow-hidden rounded border border-outline-variant bg-surface-container-lowest lg:block">
         <table className="w-full border-collapse text-left text-sm">
           <thead className="bg-surface-container">
             <tr>
@@ -94,7 +94,7 @@ export function SavingsList({ emptyAction, onDelete, onEdit, savings }) {
         </table>
       </div>
 
-      <div className="space-y-3 md:hidden">
+      <div className="space-y-2 lg:hidden">
         {savings.map((savingsRecord) => (
           <SavingsCard
             key={savingsRecord.id}

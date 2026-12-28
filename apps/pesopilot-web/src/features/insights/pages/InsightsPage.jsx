@@ -1,3 +1,6 @@
+import { useCompactViewport } from '@/components/layout/useCompactViewport.js'
+import { MobileDisclosure } from '@/components/layout/MobileDisclosure.jsx'
+import { MobileMetricList } from '@/components/layout/MobileMetricList.jsx'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -29,12 +32,13 @@ import {
 
 const horizonOptions = [
   { label: 'All Horizons', value: 'all' },
-  { label: 'Current Cutoff', value: 'current' },
+  { label: 'Current review period', value: 'current' },
   { label: 'Monthly Comparison', value: 'monthly' },
   { label: 'Historical Trend', value: 'historical' },
 ]
 
 export function InsightsPage() {
+  const compact = useCompactViewport()
   const [selectedHorizon, setSelectedHorizon] = useState('all')
   const { error, insights, loading } = useInsights()
   const { resetHeaderConfig, setHeaderConfig } = useHeader()
@@ -80,11 +84,11 @@ export function InsightsPage() {
 
   if (!currentCutoff) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-3 lg:space-y-6">
         <PageHeader
           eyebrow="FINANCIAL INTELLIGENCE"
           title="Financial Insights"
-          description="Deterministic financial position, horizon comparisons, and priority recommendations for your active cutoff."
+          description={compact ? "See what needs attention in your current review period." : "Deterministic financial position, horizon comparisons, and priority recommendations for your active cutoff."}
           meta={
             insights.generatedAt
               ? `Generated ${formatGeneratedAt(insights.generatedAt)}`
@@ -102,15 +106,15 @@ export function InsightsPage() {
         />
 
         <EmptyState
-          title="No Active Salary Cutoff"
-          message="PesoPilot needs an active salary cutoff before insights can evaluate current-cycle performance."
+          title="No current review period"
+          message="Sulyap needs an active review period before insights can evaluate current-cycle performance."
           action={
             <div className="flex flex-wrap items-center gap-4">
               <Link
                 to="/salary-cutoff"
                 className="rounded bg-primary px-3 py-1.5 text-body-sm font-semibold text-on-primary transition-opacity hover:opacity-90"
               >
-                Create Cutoff
+                Choose a rhythm
               </Link>
               <Link
                 to="/reports"
@@ -125,7 +129,7 @@ export function InsightsPage() {
     )
   }
 
-  // 1. Current Cutoff Overview KPI values (Correction 9: strict no-data semantics)
+  // 1. Current review period Overview KPI values (Correction 9: strict no-data semantics)
   const cashflowPosition = insights.cashflow?.metrics?.position
   const remainingCashValue =
     cashflowPosition && cashflowPosition !== 'No Data'
@@ -166,195 +170,9 @@ export function InsightsPage() {
     coverage,
   )
 
-  return (
-    <div className="space-y-6">
-      {/* 1. Page Header */}
-      <PageHeader
-        eyebrow="FINANCIAL INTELLIGENCE"
-        title="Financial Insights"
-        description="Deterministic financial position, horizon comparisons, and priority recommendations for your active cutoff."
-        meta={
-          insights.generatedAt
-            ? `Generated ${formatGeneratedAt(insights.generatedAt)}`
-            : null
-        }
-        actions={
-          <Link
-            to="/reports"
-            className="inline-flex min-h-8 items-center justify-center gap-1.5 rounded border border-outline-variant bg-surface-container-lowest px-3 py-1.5 text-body-sm font-semibold text-on-surface transition-colors hover:border-primary hover:text-primary"
-          >
-            <span className="material-symbols-outlined text-base">bar_chart</span>
-            View Reports
-          </Link>
-        }
-      />
-
-      {/* 2. Current Cutoff Overview Banner */}
-      <section className="rounded-lg border border-outline-variant bg-surface-container-lowest p-5">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <span className="font-label-caps text-label-caps uppercase text-on-surface-variant">
-              Active Cutoff Cycle
-            </span>
-            <h2 className="mt-1 font-headline-sm text-headline-sm text-on-surface">
-              {currentCutoff.name ?? 'Current Salary Cutoff'}
-            </h2>
-            <p className="text-body-sm text-on-surface-variant">
-              {currentCutoff.startDate} to {currentCutoff.endDate}
-            </p>
-          </div>
-
-          {cashflowPosition && cashflowPosition !== 'No Data' ? (
-            <div className="flex items-center gap-4 rounded-lg border border-outline-variant bg-surface-container-low p-3">
-              <div className="text-right">
-                <span className="font-label-caps text-label-caps uppercase text-on-surface-variant">
-                  Cashflow Position
-                </span>
-                <div className="font-data-mono text-xl font-bold text-on-surface">
-                  {cashflowPosition}
-                </div>
-              </div>
-            </div>
-          ) : null}
-        </div>
-      </section>
-
-      {/* 3. Core Current-Cutoff KPI Bar */}
-      <KpiGrid columns={3}>
-        <StatCard
-          label="Remaining Cash"
-          value={remainingCashValue}
-          helperText={remainingCashHelper}
-          tone="neutral"
-          icon={<span className="material-symbols-outlined text-lg">account_balance_wallet</span>}
-        />
-        <StatCard
-          label="Spending Pace"
-          value={spendingPaceValue}
-          helperText={spendingPaceHelper}
-          tone="neutral"
-          icon={<span className="material-symbols-outlined text-lg">speed</span>}
-        />
-        <StatCard
-          label="Savings Rate"
-          value={savingsRateValue}
-          helperText={savingsRateHelper}
-          tone="neutral"
-          icon={<span className="material-symbols-outlined text-lg">savings</span>}
-        />
-      </KpiGrid>
-
-      {/* 4. Horizon Selector & Deterministic Financial Summary */}
-      <SectionCard
-        title="Financial Summary by Horizon"
-        description="Filter deterministic narrative insights across current-cycle, monthly comparison, and historical horizons."
-        actions={
-          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Summary Horizons">
-            {horizonOptions.map((option) => {
-              const isSelected = selectedHorizon === option.value
-              const isAvailable =
-                option.value === 'all' || coverage?.[option.value] === 'available'
-
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  onClick={() => setSelectedHorizon(option.value)}
-                  className={[
-                    'inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-body-sm font-semibold transition-colors',
-                    isSelected
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high',
-                  ].join(' ')}
-                >
-                  <span>{option.label}</span>
-                  {option.value !== 'all' ? (
-                    <span
-                      className={[
-                        'h-1.5 w-1.5 rounded-full',
-                        isAvailable ? 'bg-secondary' : 'bg-outline',
-                      ].join(' ')}
-                      title={isAvailable ? 'Data Available' : 'Insufficient Comparison History'}
-                    />
-                  ) : null}
-                </button>
-              )
-            })}
-          </div>
-        }
-      >
-        {isSummaryEmpty ? (
-          <EmptyState
-            title="Insufficient Financial Data"
-            message="Not enough financial information is currently available to generate a financial summary for this cutoff."
-          />
-        ) : horizonCoverageNotice ? (
-          <div className="rounded border border-outline-variant bg-surface-container-low p-4 text-body-sm text-on-surface-variant">
-            {horizonCoverageNotice}
-          </div>
-        ) : filteredSummarySections.length === 0 ? (
-          <div className="rounded border border-outline-variant bg-surface-container-low p-4 text-body-sm text-on-surface-variant">
-            No summary narrative available for this horizon.
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {filteredSummarySections.map((section) => (
-              <div
-                key={section.type || section.title}
-                className="rounded border border-outline-variant bg-surface-container-lowest p-4"
-              >
-                <div className="mb-2 flex items-center justify-between">
-                  <h3 className="font-label-caps text-label-caps uppercase text-on-surface-variant">
-                    {section.title}
-                  </h3>
-                  <span className="font-data-mono text-xs uppercase text-on-surface-variant">
-                    {section.paragraphs?.length ?? 0} observation(s)
-                  </span>
-                </div>
-
-                <div className="divide-y divide-outline-variant/60">
-                  {section.paragraphs?.map((paragraph) => (
-                    <div
-                      key={paragraph.key || paragraph.text}
-                      className="py-2.5 first:pt-0 last:pb-0"
-                    >
-                      <div className="mb-1 flex items-center gap-2">
-                        <span className="rounded bg-surface-container px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant">
-                          {paragraph.horizon}
-                        </span>
-                      </div>
-                      <p className="font-body-md text-on-surface leading-relaxed">
-                        {paragraph.text}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </SectionCard>
-
-      {/* 5. Executive AI Summary */}
-      <AiSummaryCard
-        cloudAiAuth={cloudAiAuth}
-        cloudAiConsent={cloudAiConsent}
-        consentError={consentError}
-        currency={displayCurrency}
-        currentCutoff={currentCutoff}
-        financialSummary={insights.summary}
-        insightBundle={insights}
-        isSummaryEmpty={isSummaryEmpty}
-        isUpdatingConsent={isUpdatingConsent}
-        onEnableConsent={enableCloudAiConsent}
-        onRevokeConsent={revokeCloudAiConsent}
-        recommendationBundle={insights.recommendationBundle || { recommendations }}
-      />
-
-      {/* 6. Priority Recommendations (Correction 4, 5, 6) */}
-      <SectionCard
+  const recommendationPanel = (
+    <MobileDisclosure title="Priority recommendations" summary={recommendations.length ? recommendations.length + ' actions · ' + (recommendations[0].severity ? recommendations[0].severity + ': ' : '') + recommendations[0].title : 'No priority actions for this period'}>
+        <SectionCard
         title="Priority Recommendations"
         description="Deterministic action sequence generated for your active cutoff cycle."
       >
@@ -461,8 +279,212 @@ export function InsightsPage() {
           </div>
         )}
       </SectionCard>
+      </MobileDisclosure>
+  )
+
+  return (
+    <div className="space-y-3 lg:space-y-6">
+      {/* 1. Page Header */}
+      <PageHeader
+        eyebrow="FINANCIAL INTELLIGENCE"
+        title="Financial Insights"
+        description={compact ? "See what needs attention in your current review period." : "Deterministic financial position, horizon comparisons, and priority recommendations for your active cutoff."}
+        meta={
+          insights.generatedAt
+            ? `Generated ${formatGeneratedAt(insights.generatedAt)}`
+            : null
+        }
+        actions={
+          <Link
+            to="/reports"
+            className="inline-flex min-h-8 items-center justify-center gap-1.5 rounded border border-outline-variant bg-surface-container-lowest px-3 py-1.5 text-body-sm font-semibold text-on-surface transition-colors hover:border-primary hover:text-primary"
+          >
+            <span className="material-symbols-outlined text-base">bar_chart</span>
+            View Reports
+          </Link>
+        }
+      />
+
+      {/* 2. Current review period Overview Banner */}
+      <section className="rounded-lg border border-outline-variant bg-surface-container-lowest p-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <span className="font-label-caps text-label-caps uppercase text-on-surface-variant">
+              Active Cutoff Cycle
+            </span>
+            <h2 className="mt-1 font-headline-sm text-headline-sm text-on-surface">
+              {currentCutoff.name ?? 'Current review period'}
+            </h2>
+            <p className="text-body-sm text-on-surface-variant">
+              {currentCutoff.startDate} to {currentCutoff.endDate}
+            </p>
+          </div>
+
+          {cashflowPosition && cashflowPosition !== 'No Data' ? (
+            <div className="flex items-center gap-4 rounded-lg border border-outline-variant bg-surface-container-low p-3">
+              <div className="text-right">
+                <span className="font-label-caps text-label-caps uppercase text-on-surface-variant">
+                  Cashflow Position
+                </span>
+                <div className="font-data-mono text-xl font-bold text-on-surface">
+                  {cashflowPosition}
+                </div>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </section>
+
+      {/* 3. Core Current-Cutoff KPI Bar */}
+      {compact ? <MobileMetricList title="Current review period" description="Recorded cutoff metrics, not a bank balance." metrics={[
+        { label: 'Remaining cash', value: remainingCashValue, helper: remainingCashHelper },
+        { label: 'Spending pace', value: spendingPaceValue, helper: spendingPaceHelper },
+        { label: 'Savings rate', value: savingsRateValue, helper: savingsRateHelper },
+      ]} /> : <KpiGrid columns={3}>
+        <StatCard
+          label="Remaining Cash"
+          value={remainingCashValue}
+          helperText={remainingCashHelper}
+          tone="neutral"
+          icon={<span className="material-symbols-outlined text-lg">account_balance_wallet</span>}
+        />
+        <StatCard
+          label="Spending Pace"
+          value={spendingPaceValue}
+          helperText={spendingPaceHelper}
+          tone="neutral"
+          icon={<span className="material-symbols-outlined text-lg">speed</span>}
+        />
+        <StatCard
+          label="Savings Rate"
+          value={savingsRateValue}
+          helperText={savingsRateHelper}
+          tone="neutral"
+          icon={<span className="material-symbols-outlined text-lg">savings</span>}
+        />
+      </KpiGrid>}
+
+      {compact && recommendationPanel}
+
+      {/* 4. Horizon Selector & Deterministic Financial Summary */}
+      <MobileDisclosure title="Financial summary" summary="Current and historical narrative comparisons">
+      <SectionCard
+        title="Financial Summary by Horizon"
+        description="Filter deterministic narrative insights across current-cycle, monthly comparison, and historical horizons."
+        actions={
+          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Summary Horizons">
+            {horizonOptions.map((option) => {
+              const isSelected = selectedHorizon === option.value
+              const isAvailable =
+                option.value === 'all' || coverage?.[option.value] === 'available'
+
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => setSelectedHorizon(option.value)}
+                  className={[
+                    'inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-body-sm font-semibold transition-colors',
+                    isSelected
+                      ? 'bg-primary text-on-primary'
+                      : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high',
+                  ].join(' ')}
+                >
+                  <span>{option.label}</span>
+                  {option.value !== 'all' ? (
+                    <span
+                      className={[
+                        'h-1.5 w-1.5 rounded-full',
+                        isAvailable ? 'bg-secondary' : 'bg-outline',
+                      ].join(' ')}
+                      title={isAvailable ? 'Data Available' : 'Insufficient Comparison History'}
+                    />
+                  ) : null}
+                </button>
+              )
+            })}
+          </div>
+        }
+      >
+        {isSummaryEmpty ? (
+          <EmptyState
+            title="Insufficient Financial Data"
+            message="Not enough financial information is currently available to generate a financial summary for this cutoff."
+          />
+        ) : horizonCoverageNotice ? (
+          <div className="rounded border border-outline-variant bg-surface-container-low p-4 text-body-sm text-on-surface-variant">
+            {horizonCoverageNotice}
+          </div>
+        ) : filteredSummarySections.length === 0 ? (
+          <div className="rounded border border-outline-variant bg-surface-container-low p-4 text-body-sm text-on-surface-variant">
+            No summary narrative available for this horizon.
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {filteredSummarySections.map((section) => (
+              <div
+                key={section.type || section.title}
+                className="rounded border border-outline-variant bg-surface-container-lowest p-4"
+              >
+                <div className="mb-2 flex items-center justify-between">
+                  <h3 className="font-label-caps text-label-caps uppercase text-on-surface-variant">
+                    {section.title}
+                  </h3>
+                  <span className="font-data-mono text-xs uppercase text-on-surface-variant">
+                    {section.paragraphs?.length ?? 0} observation(s)
+                  </span>
+                </div>
+
+                <div className="divide-y divide-outline-variant/60">
+                  {section.paragraphs?.map((paragraph) => (
+                    <div
+                      key={paragraph.key || paragraph.text}
+                      className="py-2.5 first:pt-0 last:pb-0"
+                    >
+                      <div className="mb-1 flex items-center gap-2">
+                        <span className="rounded bg-surface-container px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant">
+                          {paragraph.horizon}
+                        </span>
+                      </div>
+                      <p className="font-body-md text-on-surface leading-relaxed">
+                        {paragraph.text}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </SectionCard>
+
+      </MobileDisclosure>
+
+      {/* 5. Executive AI Summary */}
+      <MobileDisclosure title="Explain with AI" summary="Optional cloud explanation · consent required" defer>
+      <AiSummaryCard
+        cloudAiAuth={cloudAiAuth}
+        cloudAiConsent={cloudAiConsent}
+        consentError={consentError}
+        currency={displayCurrency}
+        currentCutoff={currentCutoff}
+        financialSummary={insights.summary}
+        insightBundle={insights}
+        isSummaryEmpty={isSummaryEmpty}
+        isUpdatingConsent={isUpdatingConsent}
+        onEnableConsent={enableCloudAiConsent}
+        onRevokeConsent={revokeCloudAiConsent}
+        recommendationBundle={insights.recommendationBundle || { recommendations }}
+      />
+
+      </MobileDisclosure>
+
+      {!compact && recommendationPanel}
 
       {/* 7. Domain Insight Deep Dive (Correction 12 & 13) */}
+      <MobileDisclosure title="Detailed analysis" summary="Cashflow, income, expenses, savings and trends">
       <SectionCard
         title="Domain Intelligence Deep Dive"
         description="Comprehensive evaluations across cashflow, income, spending, savings, and multi-cutoff trends."
@@ -576,6 +598,7 @@ export function InsightsPage() {
           </div>
         </div>
       </SectionCard>
+      </MobileDisclosure>
     </div>
   )
 }

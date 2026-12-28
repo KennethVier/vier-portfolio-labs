@@ -81,7 +81,7 @@ function ForecastProjectionCard({ forecast }) {
   return (
     <SectionCard
       title="Cutoff Cashflow Forecast"
-      description={`Deterministic projection for ${forecast.cutoffName || 'Current Cutoff'} through ${forecast.endDate}`}
+      description={`Deterministic projection for ${forecast.cutoffName || 'Current review period'} through ${forecast.endDate}`}
       className="lg:col-span-2"
       actions={
         <StatusBadge tone={isShortfall ? 'error' : 'success'}>
@@ -289,12 +289,12 @@ function MetricsGrid({ cashflow }) {
 function CurrentCutoffSummary({ cashflow, cashflowStatus }) {
   return (
     <SectionCard
-      title="Current Cutoff Summary"
+      title="Current review period Summary"
       actions={<StatusBadge tone={cashflowStatus.tone}>{cashflowStatus.label}</StatusBadge>}
     >
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
         {[
-          ['Current Cutoff', cashflow.cutoffName, 'text-primary'],
+          ['Current review period', cashflow.cutoffName, 'text-primary'],
           ['Expected Income', formatMoney(cashflow.expectedIncome), 'text-primary'],
           ['Actual Income', formatMoney(cashflow.actualIncome), 'text-secondary'],
           ['Expenses', formatMoney(cashflow.totalExpenses), 'text-error'],
@@ -360,7 +360,7 @@ export function CashflowPage() {
         description="Analyze liquidity cycles and transactional velocity."
         actions={
           <span className="rounded bg-surface-container px-3 py-1 text-body-sm font-semibold text-on-surface-variant">
-            Current Cutoff
+            Current review period
           </span>
         }
       />
@@ -371,12 +371,12 @@ export function CashflowPage() {
         message={
           hasCurrentCutoff
             ? 'Cashflow and forecast are calculated deterministically from current-cutoff income, expense, and savings records.'
-            : 'Cashflow needs a current salary cutoff before it can summarize your funded cycle.'
+            : 'Cashflow needs a current review period before it can summarize your funded cycle.'
         }
         action={
           hasCurrentCutoff ? null : (
             <Link to="/salary-cutoff" className="text-body-sm font-semibold text-primary hover:underline">
-              Create Cutoff
+              Choose a rhythm
             </Link>
           )
         }
@@ -388,8 +388,8 @@ export function CashflowPage() {
 
       {!isLoading && !hasCurrentCutoff ? (
         <EmptyState
-          title="No current cutoff"
-          message="Create or activate a salary cutoff to verify current cashflow."
+          title="No current review period"
+          message="Create or activate a review period to verify current cashflow."
         />
       ) : null}
 

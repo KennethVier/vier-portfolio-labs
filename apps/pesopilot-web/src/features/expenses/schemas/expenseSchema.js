@@ -1,3 +1,4 @@
+import { localDate } from '@/features/rhythm/services/rhythmModel.js'
 import { z } from 'zod'
 
 import { EMOTION_TAGS, EXPENSE_SOURCE_MANUAL, PAYMENT_METHODS } from '../constants/expenseConstants.js'
@@ -38,7 +39,7 @@ export const expenseFormDefaults = {
   merchant: '',
   categoryId: '',
   paymentMethod: '',
-  date: new Date().toISOString().slice(0, 10),
+  date: localDate(),
   cutoffId: '',
   emotionTag: '',
   note: '',

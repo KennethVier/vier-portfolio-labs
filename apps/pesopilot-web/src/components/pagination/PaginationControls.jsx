@@ -6,6 +6,7 @@ export function PaginationControls({
   page,
   pageCount,
   pageSize,
+  pageSizeOptions = PAGE_SIZE_OPTIONS,
   rangeLabel,
   total,
   onPageChange,
@@ -27,11 +28,11 @@ export function PaginationControls({
         <label className="flex items-center gap-2">
           <span>Rows</span>
           <select
-            className="min-h-8 rounded border border-outline-variant bg-surface-container-lowest px-2 text-sm text-on-surface"
+            className="min-h-11 lg:min-h-8 rounded border border-outline-variant bg-surface-container-lowest px-2 text-sm text-on-surface"
             value={pageSize}
             onChange={(event) => onPageSizeChange(event.target.value)}
           >
-            {PAGE_SIZE_OPTIONS.map((option) => (
+            {pageSizeOptions.map((option) => (
               <option key={option} value={option}>
                 {option}
               </option>

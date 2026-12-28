@@ -18,6 +18,8 @@ export function useLedgerPagination({
   items,
   resetKey,
   storageKey,
+  pageSizeOptions = PAGE_SIZE_OPTIONS,
+  defaultPageSize = DEFAULT_PAGE_SIZE,
 }) {
   const storage = getStorage()
   const pageKey = `${storageKey}:page`
@@ -29,8 +31,8 @@ export function useLedgerPagination({
     readStoredPageState(
       storage,
       pageSizeKey,
-      DEFAULT_PAGE_SIZE,
-      PAGE_SIZE_OPTIONS,
+      defaultPageSize,
+      pageSizeOptions,
     ),
   )
   const initialResetKey = useRef(resetKey)
@@ -74,9 +76,9 @@ export function useLedgerPagination({
 
   function handlePageSizeChange(nextPageSize) {
     const parsedPageSize = Number(nextPageSize)
-    const safePageSize = PAGE_SIZE_OPTIONS.includes(parsedPageSize)
+    const safePageSize = pageSizeOptions.includes(parsedPageSize)
       ? parsedPageSize
-      : DEFAULT_PAGE_SIZE
+      : defaultPageSize
 
     setPageSize(safePageSize)
     setPage((currentPage) => clampPage(currentPage, total, safePageSize))
@@ -86,6 +88,7 @@ export function useLedgerPagination({
     page: clampedPage,
     pageCount,
     pageSize,
+    pageSizeOptions,
     paginatedItems,
     range,
     setPage: handlePageChange,

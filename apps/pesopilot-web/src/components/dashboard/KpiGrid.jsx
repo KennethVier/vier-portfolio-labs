@@ -9,7 +9,7 @@ export function KpiGrid({ children, className = '', columns = 4 }) {
   return (
     <div
       className={[
-        'grid gap-gutter mb-8',
+        'grid gap-3 mb-3',
         columnStyles[columns] ?? columnStyles[4],
         className,
       ].join(' ')}

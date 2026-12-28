@@ -1,8 +1,9 @@
+import { localDate } from '@/features/rhythm/services/rhythmModel.js'
 import { z } from 'zod'
 
 import { SAVINGS_SOURCES } from '../constants/savingsConstants.js'
 
-const today = () => new Date().toISOString().slice(0, 10)
+const today = () => localDate()
 
 const optionalString = z.preprocess(
   (value) => (value === '' || value === undefined ? null : value),

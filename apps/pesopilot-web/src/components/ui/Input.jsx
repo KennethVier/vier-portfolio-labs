@@ -15,7 +15,7 @@ export const Input = forwardRef(function Input(
         id={id}
         ref={ref}
         className={[
-          'min-h-9 w-full rounded border border-outline-variant bg-surface-container-lowest px-3 text-sm leading-5 text-content outline-none transition placeholder:text-content-muted/70 focus:border-primary focus:ring-2 focus:ring-primary/15',
+          'min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 text-sm leading-5 text-content outline-none transition placeholder:text-content-muted/70 focus:border-primary focus:ring-2 focus:ring-primary/15',
           className,
         ].join(' ')}
         {...props}

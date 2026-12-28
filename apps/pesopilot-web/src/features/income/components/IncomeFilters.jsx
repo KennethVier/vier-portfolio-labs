@@ -11,6 +11,7 @@ export function IncomeFilters({
   onChange,
   salaryCutoffs,
   showSearch = true,
+  showClear = true,
 }) {
   function updateFilter(key, value) {
     onChange({
@@ -85,7 +86,7 @@ export function IncomeFilters({
         onChange={(event) => updateFilter('endDate', event.target.value)}
       />
 
-      <div className={['flex justify-end', compact ? '' : 'md:col-span-2'].join(' ')}>
+      {showClear && <div className={['flex justify-end', compact ? '' : 'md:col-span-2'].join(' ')}>
         <Button
           type="button"
           variant="secondary"
@@ -94,7 +95,7 @@ export function IncomeFilters({
         >
           Clear Filters
         </Button>
-      </div>
+      </div>}
     </div>
   )
 

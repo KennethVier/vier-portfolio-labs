@@ -1,3 +1,4 @@
+import { monthlyActivityScope } from '@/features/rhythm/services/rhythmModel.js'
 import { incomeRepository } from '@/lib/db/repositories/incomeRepository.js'
 import { salaryCutoffRepository } from '@/lib/db/repositories/salaryCutoffRepository.js'
 import { filterRecordsByCurrentCutoff } from '@/features/shared/utils/currentCutoffFilters.js'
@@ -170,7 +171,7 @@ export const incomeService = {
       cutoffService.findCurrentCutoff(),
     ])
 
-    return buildIncomeKpis(incomeRecords, currentCutoff)
+    return buildIncomeKpis(incomeRecords, currentCutoff ?? monthlyActivityScope())
   },
 
   async createIncome(payload) {

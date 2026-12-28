@@ -1,6 +1,8 @@
 import { incomeService } from '@/features/income/services/incomeService.js'
 import { savingsService } from '@/features/savings/services/savingsService.js'
 
+import { isIndependentRhythm } from '@/features/rhythm/services/rhythmModel.js'
+import { settingsRepository } from '@/lib/db/repositories/settingsRepository.js'
 import { cutoffService } from './cutoffService.js'
 
 const STORAGE_PREFIX = 'pesopilot:cutoff-workflow-reminder'
@@ -30,10 +32,10 @@ function isDismissed(type, cutoffId, storage) {
 function buildReminder(type, cutoff) {
   const reminderDetails = {
     no_current_cutoff: {
-      actionLabel: 'Create Cutoff',
-      message: 'Create a cutoff to start tracking this salary cycle.',
+      actionLabel: 'Choose a rhythm',
+      message: 'Choose when to review your money, or keep tracking without a schedule.',
       priority: 1,
-      title: 'No active cutoff exists.',
+      title: 'Choose your rhythm when ready',
       to: '/salary-cutoff',
     },
     no_income: {
@@ -94,8 +96,12 @@ export const cutoffWorkflowReminderService = {
     const currentCutoff = await cutoffService.findCurrentCutoff()
 
     if (!currentCutoff?.id) {
+      const settings = await settingsRepository.getSettings()
+      if (settings?.rhythmPreference === 'free_flow') return []
       return [buildReminder('no_current_cutoff', null)]
     }
+
+    if (isIndependentRhythm(currentCutoff)) return []
 
     const [incomeRecords, savingsRecords] = await Promise.all([
       incomeService.loadIncome({ cutoffId: currentCutoff.id }),

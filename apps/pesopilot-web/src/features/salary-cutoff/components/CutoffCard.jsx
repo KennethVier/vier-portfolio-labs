@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/Button.jsx'
 import { Badge } from '@/components/ui/Badge.jsx'
 import { Card } from '@/components/ui/Card.jsx'
 
+import { getRhythmName, isIndependentRhythm } from '@/features/rhythm/services/rhythmModel.js'
 import { CutoffStatusBadge } from './CutoffStatusBadge.jsx'
 import { getCutoffTypeLabel } from '../constants/cutoffConstants.js'
 
@@ -37,29 +38,25 @@ export function CutoffCard({
           </p>
         </div>
         <div className="text-right font-mono text-sm font-semibold text-content">
-          {formatMoney(cutoff.expectedIncome)}
+          {isIndependentRhythm(cutoff) ? 'No income target' : formatMoney(cutoff.expectedIncome)}
         </div>
       </div>
 
       <dl className="mt-4 grid gap-3 text-sm">
         <div>
           <dt className="text-xs font-semibold uppercase text-content-muted">Type</dt>
-          <dd className="text-content">{getCutoffTypeLabel(cutoff.type)}</dd>
+          <dd className="text-content">{(isIndependentRhythm(cutoff) ? getRhythmName(cutoff) : getCutoffTypeLabel(cutoff.type))}</dd>
         </div>
       </dl>
 
       <div className="mt-4 flex flex-wrap gap-2">
-        <Button variant="secondary" onClick={() => onEdit(cutoff)}>
-          Edit
-        </Button>
-        {cutoff.status !== 'closed' ? (
+        {!isIndependentRhythm(cutoff) && <Button variant="secondary" onClick={() => onEdit(cutoff)}>Edit</Button>}
+        {!isIndependentRhythm(cutoff) && cutoff.status !== 'closed' ? (
           <Button variant="secondary" onClick={() => onClose(cutoff.id)}>
             Close
           </Button>
         ) : null}
-        <Button variant="ghost" onClick={() => onDelete(cutoff.id)}>
-          Delete
-        </Button>
+        {!isIndependentRhythm(cutoff) && <Button variant="ghost" onClick={() => onDelete(cutoff.id)}>Delete</Button>}
       </div>
     </Card>
   )

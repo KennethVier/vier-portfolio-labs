@@ -146,7 +146,7 @@ export function useSettings() {
         })
         return result
       } catch (settingsError) {
-        const message = settingsError.message || 'Unable to import backup.'
+        const message = getSyncWarningMessage(settingsError, 'Unable to import backup.')
         setError(message)
         setActionState({ message, tone: 'critical' })
         throw settingsError
@@ -165,7 +165,7 @@ export function useSettings() {
       setSettings(resetSettings)
       applyPreferences(resetSettings)
       setActionState({
-        message: 'Local PesoPilot data has been reset.',
+        message: 'Local Sulyap data has been reset.',
         tone: 'success',
       })
       return resetSettings

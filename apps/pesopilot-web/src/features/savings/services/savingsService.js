@@ -1,3 +1,4 @@
+import { monthlyActivityScope } from '@/features/rhythm/services/rhythmModel.js'
 import { salaryCutoffRepository } from '@/lib/db/repositories/salaryCutoffRepository.js'
 import { savingsGoalRepository } from '@/lib/db/repositories/savingsGoalRepository.js'
 import { savingsRepository } from '@/lib/db/repositories/savingsRepository.js'
@@ -293,7 +294,7 @@ export const savingsService = {
       cutoffService.findCurrentCutoff(),
     ])
 
-    return buildSavingsKpis(savingsRecords, currentCutoff)
+    return buildSavingsKpis(savingsRecords, currentCutoff ?? monthlyActivityScope())
   },
 
   async loadSavingsGoals() {

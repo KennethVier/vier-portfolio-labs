@@ -1,3 +1,4 @@
+import { isIndependentRhythm, monthlyActivityScope } from '@/features/rhythm/services/rhythmModel.js'
 import { categoryRepository } from '@/lib/db/repositories/categoryRepository.js'
 import { expenseRepository } from '@/lib/db/repositories/expenseRepository.js'
 import { incomeRepository } from '@/lib/db/repositories/incomeRepository.js'
@@ -50,7 +51,8 @@ export const reportService = {
       cutoffService.findCurrentCutoff(),
     ])
     const scopedRecords = filterRecordsForReportScope({
-      currentCutoff,
+      currentCutoff: currentCutoff ?? monthlyActivityScope(),
+      selectedPeriod: cutoffs.find(({ id }) => String(id) === String(selectedCutoffId)),
       expenses,
       income,
       savings,
@@ -65,7 +67,7 @@ export const reportService = {
     })
 
     let summary = null
-    if (scope === REPORT_SCOPES.currentCutoff && currentCutoff) {
+    if (scope === REPORT_SCOPES.currentCutoff && currentCutoff && !isIndependentRhythm(currentCutoff)) {
       const insights = await insightService.loadInsights({
         scope: INSIGHT_SCOPES.currentCutoff,
       })
@@ -78,9 +80,9 @@ export const reportService = {
         categoryBreakdown: buildCategoryBreakdown(scopedRecords.expenses, categories),
         cutoffComparison: buildCutoffComparison({
           cutoffs: scopedCutoffs,
-          expenses: scopedRecords.expenses,
-          income: scopedRecords.income,
-          savings: scopedRecords.savings,
+          expenses,
+          income,
+          savings,
         }),
         expenseTrend: buildExpenseTrend(scopedRecords.expenses),
         incomeExpenseComparison: buildIncomeExpenseComparison({

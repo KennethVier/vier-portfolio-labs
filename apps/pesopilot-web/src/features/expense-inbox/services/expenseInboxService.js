@@ -1,3 +1,4 @@
+import { localDate } from '@/features/rhythm/services/rhythmModel.js'
 import { categoryRepository } from '@/lib/db/repositories/categoryRepository.js'
 import { detectedExpenseRepository } from '@/lib/db/repositories/detectedExpenseRepository.js'
 
@@ -19,7 +20,7 @@ function nowIso() {
 }
 
 function todayDate() {
-  return new Date().toISOString().slice(0, 10)
+  return localDate()
 }
 
 function getRecordDate(record) {

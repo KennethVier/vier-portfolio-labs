@@ -5,9 +5,9 @@ import { Button } from '@/components/ui/Button.jsx'
 
 const workflowSteps = [
   {
-    description: 'Define the salary-funded cycle that current KPIs use.',
+    description: 'Choose paydays, a regular review schedule, a date of your choice, or no schedule.',
     icon: 'event_repeat',
-    title: 'Salary Cutoff',
+    title: 'Choose your rhythm',
   },
   {
     description: 'Record received salary and other inflows for the cycle.',
@@ -44,9 +44,9 @@ const workflowSteps = [
 
 const faqs = [
   {
-    question: 'Why do KPI totals only show the current cutoff?',
+    question: 'Why do ledger totals show the current review period?',
     answer:
-      'PesoPilot treats KPI cards as current-cycle widgets. Ledgers and Reports remain historical so you can still inspect older records.',
+      'Sulyap treats KPI cards as current-cycle widgets. Ledgers and Reports remain historical so you can still inspect older records.',
   },
   {
     question: "Why doesn't deleting a cutoff delete my records?",
@@ -61,7 +61,7 @@ const faqs = [
   {
     question: 'Why are Reports different from Dashboard?',
     answer:
-      'Dashboard focuses on the current salary cutoff. Reports are for historical analysis across all data or a selected cutoff scope.',
+      'Dashboard shows your selected review period, or monthly activity in Free Flow. Reports are for historical analysis across all data or a selected cutoff scope.',
   },
 ]
 
@@ -78,7 +78,7 @@ const featureGuides = [
 ]
 
 const quickActions = [
-  ['Create Salary Cutoff', '/salary-cutoff', 'event_repeat'],
+  ['Choose a rhythm', '/salary-cutoff', 'event_repeat'],
   ['Record Income', '/income', 'payments'],
   ['Create Savings Goal', '/savings', 'flag'],
   ['Add Expense', '/expenses', 'add_card'],
@@ -90,12 +90,12 @@ export function HelpPage() {
     <div className="space-y-4">
       <PageHeader
         title="Help Center"
-        description="Learn the cutoff-centric workflow behind PesoPilot."
+        description="Learn how to track and review your money at your own pace."
       />
 
       <SectionCard
-        title="How PesoPilot Works"
-        description="Follow this sequence to keep current-cycle tracking accurate."
+        title="How Sulyap Works"
+        description="Start anywhere. You can record money without setting a review schedule."
       >
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {workflowSteps.map((step, index) => (
@@ -178,9 +178,9 @@ export function HelpPage() {
         </div>
       </SectionCard>
 
-      <SectionCard title="About PesoPilot">
+      <SectionCard title="About Sulyap">
         <p className="text-body-sm text-on-surface-variant">
-          PesoPilot is a local-first financial operating system for salary-funded
+          Sulyap is a local-first financial operating system for salary-funded
           spending cycles. MVP data stays in your browser unless you export or
           import a backup from Settings.
         </p>

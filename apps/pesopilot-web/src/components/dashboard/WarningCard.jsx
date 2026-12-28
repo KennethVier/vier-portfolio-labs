@@ -26,7 +26,7 @@ export function WarningCard({
   return (
     <section
       className={[
-        'rounded border bg-surface-container-lowest p-4 shadow-sm shadow-slate-900/[0.02]',
+        'pesopilot-panel rounded-xl border bg-surface-container-lowest p-4 shadow-sm shadow-slate-900/[0.02]',
         borderStyles[level] ?? borderStyles.info,
         className,
       ].join(' ')}

@@ -1,3 +1,4 @@
+import { localDate } from '@/features/rhythm/services/rhythmModel.js'
 import { z } from 'zod'
 
 import {
@@ -5,7 +6,7 @@ import {
   CUTOFF_TYPE_VALUES,
 } from '../constants/cutoffConstants.js'
 
-const today = () => new Date().toISOString().slice(0, 10)
+const today = () => localDate()
 
 const requiredString = (message) => z.string().trim().min(1, message)
 const optionalDateString = z.preprocess(
@@ -33,6 +34,8 @@ export const cutoffSchema = z
     type: z.enum(CUTOFF_TYPE_VALUES, {
       error: 'Type is required',
     }),
+    rhythmMode: z.enum(['calendar', 'flexible']).optional(),
+    rhythmCadence: z.enum(['weekly', 'fortnightly', 'monthly']).optional(),
     payday1: optionalPayday,
     payday2: optionalPayday,
     referenceDate: optionalDateString,
@@ -44,6 +47,15 @@ export const cutoffSchema = z
     }),
   })
   .superRefine((cutoff, context) => {
+    if (cutoff.rhythmMode && (cutoff.type !== 'custom' || cutoff.expectedIncome !== 0 ||
+      (cutoff.rhythmMode === 'calendar' && !cutoff.rhythmCadence) ||
+      (cutoff.rhythmMode === 'flexible' && cutoff.rhythmCadence))) {
+      context.addIssue({ code: 'custom', message: 'Invalid rhythm configuration', path: ['rhythmMode'] })
+    }
+    if (cutoff.rhythmCadence && !cutoff.rhythmMode) {
+      context.addIssue({ code: 'custom', message: 'Choose a calendar rhythm', path: ['rhythmCadence'] })
+    }
+
     if (cutoff.type === 'semi_monthly') {
       if (!cutoff.payday1) {
         context.addIssue({

@@ -187,7 +187,7 @@ export function ExpenseInboxForm({
               Remember this merchant category
             </span>
             <span className="text-on-surface-variant">
-              If you change the category, PesoPilot will use it for future
+              If you change the category, Sulyap will use it for future
               {` ${record.merchant}`} entries.
             </span>
           </span>

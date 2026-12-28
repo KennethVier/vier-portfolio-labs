@@ -1,3 +1,4 @@
+import { isIndependentRhythm } from '@/features/rhythm/services/rhythmModel.js'
 import { cashflowService } from '@/features/cashflow/services/cashflowService.js'
 import { cutoffService } from '@/features/salary-cutoff/services/cutoffService.js'
 import { budgetRepository } from '@/lib/db/repositories/budgetRepository.js'
@@ -67,7 +68,7 @@ export const budgetShockService = {
   async getCurrentBudgetShock(asOfDate) {
     const cutoff = await cutoffService.findCurrentCutoff(asOfDate)
 
-    if (!cutoff) {
+    if (!cutoff || isIndependentRhythm(cutoff)) {
       return EMPTY_BUDGET_SHOCK_RESULT
     }
 

@@ -11,12 +11,12 @@ export function SectionCard({
   return (
     <Card className={[' p-0', className].join(' ')}>
       {(title || description || actions) ? (
-        <div className="flex items-center justify-between border-b border-outline-variant bg-surface-container-low px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant px-5 py-4">
           <div>
             {title ? (
               <h2
                 className={[
-                  'font-label-caps text-label-caps uppercase text-on-surface-variant',
+                  'font-heading text-base font-semibold text-on-surface',
                   titleClassName,
                 ].join(' ')}
               >
@@ -35,7 +35,7 @@ export function SectionCard({
         </div>
       ) : null}
 
-      <div className="p-4">{children}</div>
+      <div className="p-4 sm:p-5">{children}</div>
     </Card>
   )
 }

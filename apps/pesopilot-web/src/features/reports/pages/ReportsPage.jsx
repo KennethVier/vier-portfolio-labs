@@ -1,3 +1,6 @@
+import { useCompactViewport } from '@/components/layout/useCompactViewport.js'
+import { MobileDisclosure } from '@/components/layout/MobileDisclosure.jsx'
+import { MobileMetricList } from '@/components/layout/MobileMetricList.jsx'
 import { useEffect, useMemo, useState } from 'react'
 import {
   Bar,
@@ -33,8 +36,8 @@ const REPORT_CUTOFF_STORAGE_KEY = 'pesopilot:reports:selected-cutoff-id'
 
 const reportScopeOptions = [
   { label: 'All Data', value: REPORT_SCOPES.all },
-  { label: 'Current Cutoff', value: REPORT_SCOPES.currentCutoff },
-  { label: 'Specific Cutoff', value: REPORT_SCOPES.specificCutoff },
+  { label: 'Current period / this month', value: REPORT_SCOPES.currentCutoff },
+  { label: 'Specific review period', value: REPORT_SCOPES.specificCutoff },
 ]
 
 const chartColors = {
@@ -46,12 +49,12 @@ const chartColors = {
 }
 
 const pieColors = [
-  '#004ac6',
-  '#006c49',
-  '#784b00',
-  '#ba1a1a',
-  '#2563eb',
-  '#4edea3',
+  chartColors.primary,
+  chartColors.secondary,
+  chartColors.tertiary,
+  chartColors.error,
+  '#7D8DB6',
+  '#659C6F',
 ]
 
 const currencyFormatter = new Intl.NumberFormat('en-PH', {
@@ -271,7 +274,7 @@ function CutoffComparisonTable({ data, emptyMessage }) {
         <thead className="bg-surface-container">
           <tr className="border-b border-outline-variant">
             <th className="px-3 py-2 font-label-caps text-label-caps text-on-surface-variant">
-              Cutoff
+              Period
             </th>
             <th className="px-3 py-2 text-right font-label-caps text-label-caps text-on-surface-variant">
               Expected
@@ -310,7 +313,7 @@ function CutoffComparisonTable({ data, emptyMessage }) {
                 </div>
               </td>
               <td className="px-3 py-2 text-right font-data-mono">
-                {formatMoney(cutoff.expectedIncome)}
+                {cutoff.expectedIncome === null ? '—' : formatMoney(cutoff.expectedIncome)}
               </td>
               <td className="px-3 py-2 text-right font-data-mono text-secondary">
                 {formatMoney(cutoff.actualIncome)}
@@ -323,7 +326,7 @@ function CutoffComparisonTable({ data, emptyMessage }) {
               </td>
               <td className="px-3 py-2 text-right">
                 <span className="font-data-mono">
-                  {formatMoney(cutoff.remainingCash)}
+                  {cutoff.remainingCash === null ? '—' : formatMoney(cutoff.remainingCash)}
                 </span>
               </td>
             </tr>
@@ -335,6 +338,7 @@ function CutoffComparisonTable({ data, emptyMessage }) {
 }
 
 export function ReportsPage() {
+  const compact = useCompactViewport()
   const [reportScope, setReportScope] = useState(getStoredReportScope)
   const [selectedCutoffId, setSelectedCutoffId] = useState(getStoredCutoffId)
   const reportOptions = useMemo(
@@ -400,15 +404,16 @@ export function ReportsPage() {
   const isSpecificCutoffScope = reportScope === REPORT_SCOPES.specificCutoff
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 lg:space-y-6">
       <PageHeader
-        title="Reports and Graphs"
-        description="Analyze income, expenses, savings, cashflow, and cutoffs across your financial history."
+        title={compact ? "Reports" : "Reports and Graphs"}
+        description={compact ? "Review recorded totals and explore trends." : "Analyze income, expenses, savings, cashflow, and cutoffs across your financial history."}
       />
 
+      <MobileDisclosure title="Report period" summary={(reportScopeOptions.find(option => option.value === reportScope)?.label ?? 'All history') + (isSpecificCutoffScope && selectedCutoffId ? ' · ' + (records.cutoffs.find(cutoff => String(cutoff.id) === String(selectedCutoffId))?.name ?? 'Selected period') : '')} defaultOpen={isSpecificCutoffScope && !selectedCutoffId}>
       <SectionCard
         title="Report Scope"
-        description="Reports are historical by default. Narrow them to the current or selected salary cutoff when needed."
+        description="Reports are historical by default. Narrow them to your current review period (or this month in Free Flow), or a historical period."
       >
         <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <div className="grid gap-2 sm:grid-cols-3">
@@ -432,14 +437,14 @@ export function ReportsPage() {
           {isSpecificCutoffScope ? (
             <label className="grid gap-1 md:min-w-80">
               <span className="font-label-caps text-label-caps text-on-surface-variant">
-                Select Cutoff
+                Select review period
               </span>
               <select
                 className="min-h-9 rounded border border-outline-variant bg-surface-container-lowest px-3 py-2 text-body-sm text-on-surface outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/15"
                 value={selectedCutoffId}
                 onChange={(event) => handleCutoffChange(event.target.value)}
               >
-                <option value="">Choose a cutoff</option>
+                <option value="">Choose a period</option>
                 {records.cutoffs.map((cutoff) => (
                   <option key={cutoff.id} value={cutoff.id}>
                     {formatCutoffOption(cutoff)}
@@ -451,7 +456,9 @@ export function ReportsPage() {
         </div>
       </SectionCard>
 
-      <DismissiblePageHelper
+      </MobileDisclosure>
+
+      <div className="hidden lg:block"><DismissiblePageHelper
         pageKey="reports"
         title={hasAnyRecords ? 'Analyze cutoff periods' : 'Start building report data'}
         message={
@@ -459,9 +466,10 @@ export function ReportsPage() {
             ? 'Use the scope selector to analyze all history, the current cutoff, or one selected cutoff.'
             : 'Start recording income and expenses to generate meaningful report charts.'
         }
-      />
+      /></div>
 
       {reportScope === REPORT_SCOPES.currentCutoff && summary?.sections?.length > 0 ? (
+        <MobileDisclosure title="Current period summary" summary="Read the detailed local financial narrative">
         <SectionCard
           title="Current Cutoff Summary"
           description="Deterministic financial summary generated for the active salary cutoff."
@@ -483,6 +491,7 @@ export function ReportsPage() {
             ))}
           </div>
         </SectionCard>
+        </MobileDisclosure>
       ) : null}
 
       {!hasAnyRecords ? (
@@ -492,7 +501,12 @@ export function ReportsPage() {
         />
       ) : null}
 
-      <KpiGrid columns={4}>
+      {compact ? <MobileMetricList title="Recorded totals" description="Recorded flow is not an account balance." metrics={[
+        { label: 'Income', value: formatMoney(kpis.totalIncome) },
+        { label: 'Expenses', value: formatMoney(kpis.totalExpenses) },
+        { label: 'Savings', value: formatMoney(kpis.totalSavings) },
+        { label: 'Net recorded flow', value: formatMoney(kpis.netCashflow) },
+      ]} /> : <KpiGrid columns={4}>
         <StatCard
           icon={<span className="material-symbols-outlined text-lg">trending_up</span>}
           label="Total Income"
@@ -507,7 +521,7 @@ export function ReportsPage() {
         />
         <StatCard
           icon={<span className="material-symbols-outlined text-lg">swap_calls</span>}
-          label="Net Cashflow"
+          label="Net recorded flow"
           tone={kpis.netCashflow >= 0 ? 'info' : 'critical'}
           value={formatMoney(kpis.netCashflow)}
         />
@@ -517,47 +531,60 @@ export function ReportsPage() {
           tone="success"
           value={formatMoney(kpis.totalSavings)}
         />
-      </KpiGrid>
+      </KpiGrid>}
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+      {compact && <h3 className="font-heading text-sm font-semibold text-content">Explore your reports</h3>}
+      <div className="grid grid-cols-1 gap-2 lg:gap-6 xl:grid-cols-2">
+        <MobileDisclosure title="Expense Trend" summary="Monthly spending" defer>
         <SectionCard title="Expense Trend" description="Monthly expense totals.">
           <ExpenseTrendChart data={datasets.expenseTrend} />
         </SectionCard>
+        </MobileDisclosure>
 
+        <MobileDisclosure title="Income vs Expense" summary="Compare money received and spent" defer>
         <SectionCard
           title="Income vs Expense"
           description="Monthly income and expense comparison."
         >
           <IncomeExpenseChart data={datasets.incomeExpenseComparison} />
         </SectionCard>
+        </MobileDisclosure>
 
+        <MobileDisclosure title="Category Breakdown" summary="Where spending goes" defer>
         <SectionCard
           title="Category Breakdown"
           description="Expense distribution by category."
         >
           <CategoryBreakdownChart data={datasets.categoryBreakdown} />
         </SectionCard>
+        </MobileDisclosure>
 
+        <MobileDisclosure title="Savings Trend" summary="Running recorded savings" defer>
         <SectionCard title="Savings Trend" description="Running savings total.">
           <SavingsTrendChart data={datasets.savingsTrend} />
         </SectionCard>
+        </MobileDisclosure>
 
+        <MobileDisclosure title="Cashflow Trend" summary="Net recorded flow over time" defer>
         <SectionCard
           title="Cashflow Trend"
-          description="Monthly net cashflow after expenses and savings."
+          description="Recorded income minus spending and savings. Not an account balance."
         >
           <CashflowTrendChart data={datasets.cashflowTrend} />
         </SectionCard>
+        </MobileDisclosure>
 
+        <MobileDisclosure title="Review period comparison" summary="Compare past review periods" defer>
         <SectionCard
-          title="Cutoff Comparison"
-          description="Cutoff-level actual income, spending, savings, and remaining cash."
+          title="Review period comparison"
+          description="Payday periods group records by their original assignments; calendar and flexible periods use transaction dates. These are separate views, not additive totals. Independent periods do not estimate available cash."
         >
           <CutoffComparisonTable
             data={datasets.cutoffComparison}
             emptyMessage={meta.emptyMessage}
           />
         </SectionCard>
+        </MobileDisclosure>
       </div>
     </div>
   )

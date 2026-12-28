@@ -172,7 +172,7 @@ describe('AiSummaryCard Component (Batch 2 Gemini Cloud AI, E-1 Stale Context, E
     expect(container.textContent).toContain(
       'Your net savings rate is on track for this cutoff cycle.',
     )
-    expect(container.textContent).toContain('Deterministic PesoPilot figures')
+    expect(container.textContent).toContain('Deterministic Sulyap figures')
     expect(container.querySelector('#ai-summary-regenerate-btn')).not.toBeNull()
   })
 

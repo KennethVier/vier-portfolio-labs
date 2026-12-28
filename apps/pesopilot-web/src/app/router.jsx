@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { createBrowserRouter } from 'react-router-dom'
 
 import { App } from './App.jsx'
+import { RhythmRoute } from '@/features/rhythm/components/RhythmRoute.jsx'
 import { DashboardPage } from '@/features/dashboard/pages/DashboardPage.jsx'
 
 const ExpensesPage = lazy(() =>
@@ -15,6 +16,8 @@ const SalaryCutoffPage = lazy(() =>
     default: module.SalaryCutoffPage,
   })),
 )
+
+const HorizonPage = lazy(() => import('@/features/horizon/pages/HorizonPage.jsx').then(module => ({ default: module.HorizonPage })))
 
 const IncomePage = lazy(() =>
   import('@/features/income/pages/IncomePage.jsx').then((module) => ({
@@ -110,16 +113,17 @@ export const router = createBrowserRouter([
     path: '/',
     element: <App />,
     children: [
-      { index: true, element: <DashboardPage /> },
-      { path: 'dashboard', element: <DashboardPage /> },
+      { index: true, element: <RhythmRoute key="dashboard" page="dashboard"><DashboardPage /></RhythmRoute> },
+      { path: 'dashboard', element: <RhythmRoute key="dashboard" page="dashboard"><DashboardPage /></RhythmRoute> },
       {
         path: 'expenses',
         element: wrapLazyRoute(<ExpensesPage />, 'Loading expenses'),
       },
       {
         path: 'salary-cutoff',
-        element: wrapLazyRoute(<SalaryCutoffPage />, 'Loading salary cutoff'),
+        element: wrapLazyRoute(<SalaryCutoffPage />, 'Loading rhythm'),
       },
+      { path: 'horizon', element: wrapLazyRoute(<HorizonPage />, 'Loading Horizon') },
       {
         path: 'income',
         element: wrapLazyRoute(<IncomePage />, 'Loading income'),
@@ -130,11 +134,11 @@ export const router = createBrowserRouter([
       },
       {
         path: 'cashflow',
-        element: wrapLazyRoute(<CashflowPage />, 'Loading cashflow'),
+        element: wrapLazyRoute(<RhythmRoute key="cashflow" page="cashflow"><CashflowPage /></RhythmRoute>, 'Loading cashflow'),
       },
       {
         path: 'insights',
-        element: wrapLazyRoute(<InsightsPage />, 'Loading insights'),
+        element: wrapLazyRoute(<RhythmRoute key="insights" page="insights"><InsightsPage /></RhythmRoute>, 'Loading insights'),
       },
       {
         path: 'reports',

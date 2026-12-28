@@ -11,6 +11,7 @@ export function SavingsFilters({
   onChange,
   salaryCutoffs,
   showSearch = true,
+  showClear = true,
 }) {
   function updateFilter(key, value) {
     onChange({
@@ -87,7 +88,7 @@ export function SavingsFilters({
           value={filters.endDate}
           onChange={(event) => updateFilter('endDate', event.target.value)}
         />
-        <div className="flex items-end">
+        {showClear && <div className="flex items-end">
           <Button
             type="button"
             variant="secondary"
@@ -96,7 +97,7 @@ export function SavingsFilters({
           >
             Clear
           </Button>
-        </div>
+        </div>}
     </div>
   )
 

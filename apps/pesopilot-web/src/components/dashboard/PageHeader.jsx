@@ -6,20 +6,20 @@ export function PageHeader({
   title,
 }) {
   return (
-    <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+    <div className="mb-5 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
       <div>
         {eyebrow ? (
-          <p className="text-[11px] font-bold uppercase tracking-[0.05em] text-primary">
+          <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.13em] text-primary">
             {eyebrow}
           </p>
         ) : null}
 
-        <h2 className="font-headline-md text-headline-md text-on-surface">
+        <h2 className="font-heading text-[26px] font-bold leading-tight tracking-tight text-on-surface sm:text-[30px]">
           {title}
         </h2>
 
         {description ? (
-          <p className="text-body-sm text-on-surface-variant">
+          <p className="mt-1.5 max-w-prose text-body-sm text-on-surface-variant">
             {description}
           </p>
         ) : null}

@@ -2338,7 +2338,11 @@ describe('Committed import synchronization regressions', () => {
   it('guards failed settings read after selective commit and preserves all 13 stores', async () => {
     const backup = await populatedBackup()
     const before = await snapshotAllStores()
-    const getSpy = vi.spyOn(db.settings, 'get').mockImplementationOnce(async () => {
+    // Partial ledger restores now read the separate Horizon record atomically.
+    // Only fail the ordinary settings synchronization read after commit.
+    const realGet = db.settings.get.bind(db.settings)
+    const getSpy = vi.spyOn(db.settings, 'get').mockImplementation(async (key) => {
+      if (key === 'horizon-plan-v1') return realGet(key)
       expect(Dexie.currentTransaction).toBeNull()
       expect(await db.expenses.toArray()).toEqual([replacement])
       throw new Error('Post-commit settings read failed')
@@ -2350,7 +2354,7 @@ describe('Committed import synchronization regressions', () => {
       })
       expect(result).toEqual({ committed: true, importedStores: ['expenses'], settings: null,
         syncWarning: 'Post-commit settings read failed' })
-      expect(getSpy).toHaveBeenCalledTimes(1)
+      expect(getSpy.mock.calls).toEqual([['horizon-plan-v1'], ['user-settings']])
       expect(writeSpy).toHaveBeenCalledTimes(1)
       expect(await snapshotAllStores()).toEqual({ ...before, expenses: [replacement] })
       expect(APPROVED_STORE_NAMES).toHaveLength(13)

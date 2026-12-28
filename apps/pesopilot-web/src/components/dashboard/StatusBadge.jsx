@@ -10,7 +10,7 @@ export function StatusBadge({ children, tone = 'neutral', className = '' }) {
   return (
     <span
       className={[
-        'inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-bold uppercase leading-4 tracking-[0.05em] ring-1',
+        'inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold leading-4 ring-1',
         toneStyles[tone] ?? toneStyles.neutral,
         className,
       ].join(' ')}

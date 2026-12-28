@@ -8,13 +8,18 @@ import {
 import { ErrorState } from '@/components/ui/ErrorState.jsx'
 import { LoadingState } from '@/components/ui/LoadingState.jsx'
 import { PaginationControls } from '@/components/pagination/PaginationControls.jsx'
-import { useLedgerPagination } from '@/components/pagination/useLedgerPagination.js'
+import { useResponsiveLedgerPagination } from '@/components/pagination/useResponsiveLedgerPagination.js'
+import { useCompactViewport } from '@/components/layout/useCompactViewport.js'
+import { MobileDisclosure } from '@/components/layout/MobileDisclosure.jsx'
+import { MobileLedgerFilterSheet } from '@/components/layout/MobileLedgerFilterSheet.jsx'
+import { MobileLedgerSummary } from '@/components/layout/MobileLedgerSummary.jsx'
 import { DismissiblePageHelper } from '@/components/guidance/DismissiblePageHelper.jsx'
 
 import { useHeader } from '@/components/layout/headerContext.js'
 import { Button } from '@/components/ui/Button.jsx'
 import { Popover } from '@/components/ui/Popover.jsx'
 import { IncomeFilters } from '../components/IncomeFilters.jsx'
+import { EMPTY_INCOME_FILTERS } from '../constants/incomeConstants.js'
 import { IncomeForm } from '../components/IncomeForm.jsx'
 import { IncomeList } from '../components/IncomeList.jsx'
 import { useIncome } from '../hooks/useIncome.js'
@@ -27,6 +32,7 @@ const currencyFormatter = new Intl.NumberFormat('en-PH', {
 })
 
 export function IncomePage() {
+  const compact = useCompactViewport()
   const {
     clearEditingIncome,
     deleteIncome,
@@ -44,7 +50,7 @@ export function IncomePage() {
   } = useIncome();
 
   const { setHeaderConfig, resetHeaderConfig } = useHeader()
-  const pagination = useLedgerPagination({
+  const pagination = useResponsiveLedgerPagination({
     items: income,
     resetKey: JSON.stringify(filters),
     storageKey: 'pesopilot:income',
@@ -65,7 +71,7 @@ export function IncomePage() {
     return () => resetHeaderConfig()
   }, [filters, resetHeaderConfig, setHeaderConfig, updateFilters])
 
-  const kpiHelperText = incomeKpis.currentCutoffId ? 'Current Cutoff' : 'No Current Cutoff'
+  const kpiHelperText = incomeKpis.currentCutoffId ? 'Current review period' : 'This month'
 
   const [isFormOpen, setIsFormOpen] = useState(false);
 
@@ -74,8 +80,8 @@ export function IncomePage() {
   return (
     <div className="space-y-3">
       <PageHeader
-        title="Income Management"
-        description="Track, verify, and project your financial inflows."
+        title={compact ? "Income" : "Income Management"}
+        description={compact ? "Record money when you receive it." : "Track, verify, and project your financial inflows."}
         actions={
           <Button onClick={() => setIsFormOpen(true)}>
             <span className="material-symbols-outlined text-lg">
@@ -86,6 +92,8 @@ export function IncomePage() {
         }
       />
 
+      {compact && <MobileLedgerSummary title="Money received" scope={kpiHelperText} amount={currencyFormatter.format(incomeKpis.totalIncome)} count={incomeKpis.incomeRecords} />}
+      <MobileDisclosure title="Income breakdown" summary="Salary and other income">
       <KpiGrid columns={4}>
         <StatCard
           label="Total Income"
@@ -133,12 +141,15 @@ export function IncomePage() {
           }
         />
       </KpiGrid>
+      </MobileDisclosure>
 
+      <div className="hidden lg:block">
       <DismissiblePageHelper
         pageKey="income"
-        title="Record income first"
-        message="Income anchors your current cutoff. After recording income, PesoPilot can compare spending and savings against the funded cycle."
+        title="Record money when you receive it"
+        message="Record actual money received. You can track expenses and savings even if you have no income."
       />
+      </div>
 
       {error ? <ErrorState title="Unable to process income" message={error} /> : null}
 
@@ -172,9 +183,18 @@ export function IncomePage() {
         />
       </Modal>
 
+      {compact && (
+        <MobileLedgerFilterSheet emptySummary="All dates and types" emptyFilters={EMPTY_INCOME_FILTERS} filters={filters} onChange={updateFilters}>
+          {(draft, updateDraft) => (
+            <IncomeFilters compact filters={draft} framed={false} showSearch={false} showClear={false} salaryCutoffs={salaryCutoffs} onChange={updateDraft} />
+          )}
+        </MobileLedgerFilterSheet>
+      )}
+
       <TwoColumnLayout
+        sidebarClassName={compact ? "hidden" : ""}
         sidebar={
-          <div className="space-y-gutter">
+          <div className="hidden space-y-gutter lg:block">
             <SectionCard title="Income Stability">
               <div className="flex min-h-48 items-center justify-center rounded border border-dashed border-outline-variant bg-surface-container-low p-4 text-center">
                 <div>
@@ -239,7 +259,7 @@ export function IncomePage() {
         <SectionCard
           title="Transaction History"
           className="overflow-visible"
-          actions={
+          actions={!compact &&
             <Popover
               isOpen={isFilterOpen}
               anchor={
@@ -284,6 +304,7 @@ export function IncomePage() {
                 page={pagination.page}
                 pageCount={pagination.pageCount}
                 pageSize={pagination.pageSize}
+              pageSizeOptions={pagination.pageSizeOptions}
                 rangeLabel={pagination.range.label}
                 total={pagination.total}
                 onPageChange={pagination.setPage}

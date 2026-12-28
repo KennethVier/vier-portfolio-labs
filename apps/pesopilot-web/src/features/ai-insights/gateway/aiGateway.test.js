@@ -40,6 +40,7 @@ describe('aiGateway', () => {
     expect(Object.keys(aiGateway).sort()).toEqual([
       'name',
       'requestExplanation',
+      'requestHorizonExplanation',
       'status',
     ])
   })

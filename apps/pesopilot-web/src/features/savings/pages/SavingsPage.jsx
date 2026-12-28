@@ -9,7 +9,11 @@ import {
 import { DismissiblePageHelper } from '@/components/guidance/DismissiblePageHelper.jsx'
 import { useHeader } from '@/components/layout/headerContext.js'
 import { PaginationControls } from '@/components/pagination/PaginationControls.jsx'
-import { useLedgerPagination } from '@/components/pagination/useLedgerPagination.js'
+import { useResponsiveLedgerPagination } from '@/components/pagination/useResponsiveLedgerPagination.js'
+import { useCompactViewport } from '@/components/layout/useCompactViewport.js'
+import { MobileDisclosure } from '@/components/layout/MobileDisclosure.jsx'
+import { MobileLedgerFilterSheet } from '@/components/layout/MobileLedgerFilterSheet.jsx'
+import { MobileLedgerSummary } from '@/components/layout/MobileLedgerSummary.jsx'
 import { Button } from '@/components/ui/Button.jsx'
 import { ErrorState } from '@/components/ui/ErrorState.jsx'
 import { LoadingState } from '@/components/ui/LoadingState.jsx'
@@ -17,6 +21,7 @@ import { Modal } from '@/components/ui/Modal.jsx'
 import { Popover } from '@/components/ui/Popover.jsx'
 
 import { SavingsFilters } from '../components/SavingsFilters.jsx'
+import { EMPTY_SAVINGS_FILTERS } from '../constants/savingsConstants.js'
 import { SavingsForm } from '../components/SavingsForm.jsx'
 import { SavingsList } from '../components/SavingsList.jsx'
 import { useSavings } from '../hooks/useSavings.js'
@@ -27,6 +32,7 @@ const currencyFormatter = new Intl.NumberFormat('en-PH', {
 })
 
 export function SavingsPage() {
+  const compact = useCompactViewport()
   const [isFilterOpen, setIsFilterOpen] = useState(false)
   const [isFormOpen, setIsFormOpen] = useState(false)
   const {
@@ -45,8 +51,8 @@ export function SavingsPage() {
     updateFilters,
   } = useSavings()
   const { resetHeaderConfig, setHeaderConfig } = useHeader()
-  const kpiHelperText = savingsKpis.currentCutoffId ? 'Current Cutoff' : 'No Current Cutoff'
-  const pagination = useLedgerPagination({
+  const kpiHelperText = savingsKpis.currentCutoffId ? 'Current review period' : 'This month'
+  const pagination = useResponsiveLedgerPagination({
     items: savings,
     resetKey: JSON.stringify(filters),
     storageKey: 'pesopilot:savings',
@@ -83,10 +89,10 @@ export function SavingsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 lg:space-y-6">
       <PageHeader
-        title="Savings Strategy"
-        description="Allocating intelligence to long-term wealth assets."
+        title={compact ? "Savings" : "Savings Strategy"}
+        description={compact ? "See what you have set aside and record new savings." : "Allocating intelligence to long-term wealth assets."}
         actions={
           <Button type="button" onClick={openGeneralSavingsForm}>
             <span className="material-symbols-outlined text-lg">add</span>
@@ -95,6 +101,8 @@ export function SavingsPage() {
         }
       />
 
+      {compact && <MobileLedgerSummary title="Money set aside" scope={kpiHelperText} amount={currencyFormatter.format(savingsKpis.totalSavings)} count={savingsKpis.savingsRecords} />}
+      <MobileDisclosure title="Savings breakdown" summary="Savings types and record count">
       <KpiGrid columns={4}>
         <StatCard
           label="Total Savings"
@@ -108,7 +116,7 @@ export function SavingsPage() {
           }}
         />
         <StatCard
-          label="Current Cutoff Savings"
+          label="Savings this period"
           value={currencyFormatter.format(savingsKpis.totalSavings)}
           helperText={kpiHelperText}
           tone="success"
@@ -126,20 +134,31 @@ export function SavingsPage() {
           tone="neutral"
         />
       </KpiGrid>
+      </MobileDisclosure>
 
       {error ? <ErrorState title="Unable to process savings" message={error} /> : null}
 
+      <div className="hidden lg:block">
       <DismissiblePageHelper
         pageKey="savings"
         title="Savings Records"
-        message="Record your savings transfers and monitor how much you set aside each cutoff."
+        message="Record your savings transfers and monitor how much you set aside over time."
       />
+      </div>
+
+      {compact && (
+        <MobileLedgerFilterSheet emptySummary="All dates and types" emptyFilters={EMPTY_SAVINGS_FILTERS} filters={filters} onChange={updateFilters}>
+          {(draft, updateDraft) => (
+            <SavingsFilters compact filters={draft} framed={false} showSearch={false} showClear={false} salaryCutoffs={salaryCutoffs} onChange={updateDraft} />
+          )}
+        </MobileLedgerFilterSheet>
+      )}
 
       <SectionCard
         title="Savings Records"
         description="Historical savings contributions remain searchable and filterable."
         className="overflow-visible"
-        actions={
+        actions={!compact &&
           <div className="flex items-center gap-2">
             <Popover
               isOpen={isFilterOpen}
@@ -190,6 +209,7 @@ export function SavingsPage() {
               page={pagination.page}
               pageCount={pagination.pageCount}
               pageSize={pagination.pageSize}
+              pageSizeOptions={pagination.pageSizeOptions}
               rangeLabel={pagination.range.label}
               total={pagination.total}
               onPageChange={pagination.setPage}

@@ -167,13 +167,13 @@ export function ExpenseForm({
           {salaryCutoffs.length > 0 ? (
             <label className="block md:col-span-2">
               <span className="mb-1 block text-xs font-semibold text-content">
-                Salary cutoff
+                Review period (optional)
               </span>
               <select
                 className="min-h-10 w-full rounded border border-outline-variant bg-surface-container-lowest px-3 text-sm"
                 {...register('cutoffId')}
               >
-                <option value="">No cutoff</option>
+                <option value="">No review period</option>
                 {salaryCutoffs.map((cutoff) => (
                   <option key={cutoff.id} value={cutoff.id}>
                     {cutoff.name}
@@ -182,7 +182,7 @@ export function ExpenseForm({
               </select>
               {!editingExpense && currentCutoffId ? (
                 <span className="mt-1 block text-xs text-content-muted">
-                  Current cutoff is selected automatically for new records.
+                  A current review period may be selected automatically for new records.
                 </span>
               ) : null}
             </label>

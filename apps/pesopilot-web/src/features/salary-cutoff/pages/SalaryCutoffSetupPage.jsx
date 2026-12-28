@@ -1,467 +1,196 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-
-import { SectionCard } from '@/components/dashboard'
-import { DismissiblePageHelper } from '@/components/guidance/DismissiblePageHelper.jsx'
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { PageHeader, SectionCard } from '@/components/dashboard'
 import { Button } from '@/components/ui/Button.jsx'
 import { ErrorState } from '@/components/ui/ErrorState.jsx'
+import { Input } from '@/components/ui/Input.jsx'
 import { LoadingState } from '@/components/ui/LoadingState.jsx'
 import { Modal } from '@/components/ui/Modal.jsx'
-
+import { useSettingsStore } from '@/app/settingsStore.js'
+import { settingsService } from '@/features/settings/services/settingsService.js'
+import { useHeader } from '@/components/layout/headerContext.js'
+import { RhythmActivity } from '@/features/rhythm/components/RhythmActivity.jsx'
+import { CALENDAR_CADENCES, getRhythmName, isIndependentRhythm, localDate, RHYTHMS, shiftDate } from '@/features/rhythm/services/rhythmModel.js'
+import { buildRhythmPeriod, rhythmService } from '@/features/rhythm/services/rhythmService.js'
 import { CutoffForm } from '../components/CutoffForm.jsx'
 import { CutoffList } from '../components/CutoffList.jsx'
-import { getCutoffTypeLabel } from '../constants/cutoffConstants.js'
 import { useSalaryCutoffs } from '../hooks/useSalaryCutoffs.js'
 
-const moneyFormatter = new Intl.NumberFormat('en-PH', {
-  currency: 'PHP',
-  style: 'currency',
-})
-
-const statusToneByStatus = {
-  active: 'text-secondary',
-  closed: 'text-tertiary',
-  planned: 'text-content-muted',
+function SelectField({ label, value, onChange, children }) {
+  return <label className="block">
+    <span className="mb-1 block text-xs font-semibold text-content">{label}</span>
+    <select className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 text-sm text-content" value={value} onChange={(event) => onChange(event.target.value)}>{children}</select>
+  </label>
 }
 
-function formatMoney(value) {
-  return moneyFormatter.format(value ?? 0)
-}
-
-function getDaysRemaining(endDate) {
-  if (!endDate) {
-    return 0
-  }
-
-  const today = new Date()
-  const todayStart = new Date(
-    today.getFullYear(),
-    today.getMonth(),
-    today.getDate(),
-  )
-  const cutoffEnd = new Date(`${endDate}T00:00:00`)
-  const difference = cutoffEnd.getTime() - todayStart.getTime()
-  const daysRemaining = Math.ceil(difference / 86400000)
-
-  return Math.max(0, daysRemaining)
-}
-
-function getCycleProgress(cutoff) {
-  if (!cutoff?.startDate || !cutoff?.endDate) {
-    return 0
-  }
-
-  const startDate = new Date(`${cutoff.startDate}T00:00:00`)
-  const endDate = new Date(`${cutoff.endDate}T00:00:00`)
-  const today = new Date()
-  const todayStart = new Date(
-    today.getFullYear(),
-    today.getMonth(),
-    today.getDate(),
-  )
-
-  if (
-    Number.isNaN(startDate.getTime()) ||
-    Number.isNaN(endDate.getTime()) ||
-    endDate < startDate
-  ) {
-    return 0
-  }
-
-  const totalDays = Math.floor((endDate.getTime() - startDate.getTime()) / 86400000) + 1
-  const elapsedDays = Math.floor((todayStart.getTime() - startDate.getTime()) / 86400000) + 1
-
-  return Math.min(100, Math.max(0, Math.round((elapsedDays / totalDays) * 100)))
-}
-
-function formatDays(days) {
-  return `${days} ${days === 1 ? 'Day' : 'Days'}`
-}
-
-function getCutoffKpis(cutoffs) {
-  const activeCutoff = cutoffs.find((cutoff) => cutoff.status === 'active')
-
-  return {
-    activeCutoff,
-    daysRemaining: getDaysRemaining(activeCutoff?.endDate),
-  }
-}
-
-function CutoffKpiCard({
-  children,
-  footer,
-  label,
-  value,
-  valueClassName = 'text-content',
-}) {
+function RhythmChoice({ choice, selected, onSelect }) {
   return (
-    <div className="flex min-h-28 flex-col justify-between border border-outline-variant bg-surface-container-lowest p-4">
-      <span className="text-[11px] font-bold uppercase tracking-[0.05em] text-content-muted">
-        {label}
+    <button type="button" aria-pressed={selected} onClick={onSelect}
+      className={['flex min-h-36 w-full items-start gap-3 rounded-xl border p-4 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary', selected ? 'border-primary bg-primary-fixed shadow-sm' : 'border-outline-variant bg-surface-container-lowest hover:border-primary'].join(' ')}>
+      <span className="material-symbols-outlined grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-container text-primary" aria-hidden="true">{choice.icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center justify-between gap-1 font-heading text-base font-semibold text-content">{choice.title}
+          {selected && <span className="material-symbols-outlined text-primary" aria-hidden="true">check_circle</span>}
+        </span>
+        <span className="mt-1 block text-sm leading-relaxed text-content-muted">{choice.description}</span>
+        <span className="mt-2 block text-xs font-semibold text-primary">{choice.example}</span>
       </span>
-      {children ?? (
-        <div className={['font-heading text-2xl font-semibold leading-8', valueClassName].join(' ')}>
-          {value}
-        </div>
-      )}
-      {footer ? <div className="flex justify-end">{footer}</div> : null}
-    </div>
+    </button>
   )
 }
 
-function CutoffKpiGrid({ activeCutoff, daysRemaining }) {
-  return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <CutoffKpiCard
-        label="Current Cutoff"
-        value={activeCutoff?.name ?? 'None'}
-        footer={
-          <span className="text-xs font-bold uppercase text-primary">
-            {activeCutoff ? getCutoffTypeLabel(activeCutoff.type) : 'No Active Cycle'}
-          </span>
-        }
-      />
-      <CutoffKpiCard
-        label="Expected Income"
-        value={formatMoney(activeCutoff?.expectedIncome)}
-        valueClassName="font-mono text-primary"
-        footer={<span className="text-xs text-content-muted">Gross Est.</span>}
-      />
-      <CutoffKpiCard label="Days Remaining">
-        <div className="font-heading text-2xl font-semibold leading-8 text-tertiary">
-          {formatDays(daysRemaining)}
-        </div>
-        <div className="mt-2 h-1 w-full bg-surface-container">
-          <div className="h-full w-4/5 bg-tertiary" />
-        </div>
-      </CutoffKpiCard>
-      <CutoffKpiCard label="Status">
-        <div className="flex items-center gap-2">
-          <span
-            className={[
-              'h-2 w-2 rounded-full',
-              activeCutoff ? 'bg-secondary' : 'bg-outline',
-            ].join(' ')}
-          />
-          <span
-            className={[
-              'font-heading text-lg font-semibold capitalize leading-6',
-              statusToneByStatus[activeCutoff?.status] ?? 'text-content-muted',
-            ].join(' ')}
-          >
-            {activeCutoff?.status ?? 'No Active'}
-          </span>
-        </div>
-        <div className="flex justify-end">
-          {activeCutoff ? (
-            <span className="bg-secondary-container px-2 py-0.5 text-[10px] font-bold uppercase text-on-secondary-container">
-              Live Tracking
-            </span>
-          ) : (
-            <span className="bg-surface-container px-2 py-0.5 text-[10px] font-bold uppercase text-content-muted">
-              Setup Needed
-            </span>
-          )}
-        </div>
-      </CutoffKpiCard>
-    </div>
-  )
-}
-
-function CutoffManagementPanel({
-  activeCutoff,
-  onCreateNextCutoff,
-  onEdit,
-}) {
-  const progress = getCycleProgress(activeCutoff)
-  const canCreateNextCutoff = ['monthly', 'semi_monthly'].includes(activeCutoff?.type)
-
-  return (
-    <SectionCard
-      title="Cutoff Management"
-      titleClassName="font-heading text-lg font-bold normal-case tracking-normal text-content"
-      description="Current cycle timeline and future AI cutoff insights."
-      actions={
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={!activeCutoff}
-            onClick={() => activeCutoff && onEdit(activeCutoff)}
-          >
-            Edit Schedule
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={!canCreateNextCutoff}
-            onClick={() => activeCutoff && onCreateNextCutoff(activeCutoff.id)}
-          >
-            Create Next Cutoff
-          </Button>
-        </div>
+function RhythmSetup({ current, cutoffs, onSaved, onCancel }) {
+  const today = localDate()
+  const earliest = rhythmService.nextStartDate(current, today)
+  const [mode, setMode] = useState(null)
+  const [cadence, setCadence] = useState('monthly')
+  const [startDate, setStartDate] = useState(earliest)
+  const [endDate, setEndDate] = useState(shiftDate(earliest, 13))
+  const [payday1, setPayday1] = useState('15')
+  const [payday2, setPayday2] = useState('30')
+  const [expectedIncome, setExpectedIncome] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState(null)
+  const values = { mode, cadence, startDate, endDate, payday1, payday2, expectedIncome: expectedIncome === '' ? 0 : Number(expectedIncome) }
+  let preview = null
+  let invalid = null
+  if (mode && mode !== 'free_flow') {
+    try {
+      preview = buildRhythmPeriod(values, today)
+      if (cutoffs.some((period) => period.startDate <= preview.endDate && period.endDate >= preview.startDate)) {
+        invalid = 'These dates overlap an existing period. Select a new start date after it ends.'
       }
-    >
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="space-y-5 lg:col-span-2">
-          <div>
-            <div className="mb-2 flex justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-[0.05em] text-content-muted">
-                Cycle Progression
-              </span>
-              <span className="font-mono text-sm">{progress.toFixed(1)}%</span>
-            </div>
-            <div className="relative h-6 overflow-hidden rounded border border-outline-variant bg-surface-container">
-              <div className="h-full bg-primary-container" style={{ width: `${progress}%` }} />
-            </div>
-            <div className="mt-1 flex justify-between">
-              <span className="text-[10px] font-medium text-content-muted">
-                {activeCutoff?.startDate ?? 'START'}
-              </span>
-              <span className="text-[10px] font-bold text-primary">CURRENT CYCLE</span>
-              <span className="text-[10px] font-medium text-content-muted">
-                {activeCutoff?.endDate ?? 'END'}
-              </span>
-            </div>
-          </div>
+    } catch (error) { invalid = error.message }
+  }
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="rounded border border-outline-variant bg-surface p-3">
-              <div className="mb-1 text-[11px] font-bold uppercase tracking-[0.05em] text-content-muted">
-                Velocity Analysis
-              </div>
-              <p className="text-sm leading-relaxed text-content-muted">
-                Spending velocity insights are still underway.
-              </p>
-            </div>
-            <div className="rounded border border-outline-variant bg-surface p-3">
-              <div className="mb-1 text-[11px] font-bold uppercase tracking-[0.05em] text-content-muted">
-                Budget Guidance
-              </div>
-              <p className="text-sm leading-relaxed text-content-muted">
-                Target velocity and budget recommendations are not active yet.
-              </p>
-            </div>
-          </div>
-        </div>
+  async function save(event) {
+    event.preventDefault()
+    if (!mode || (!preview && mode !== 'free_flow') || invalid || saving) return
+    setSaving(true)
+    setError(null)
+    try {
+      if (mode === 'free_flow') await rhythmService.chooseFreeFlow()
+      else await rhythmService.createPeriod(values, today)
+      await onSaved(mode)
+    } catch (error) {
+      setError(error.message)
+    } finally { setSaving(false) }
+  }
 
-        <div className="space-y-4 rounded border border-outline-variant bg-surface p-4">
-          <div className="mb-2 flex items-center gap-2">
-            <span className="material-symbols-outlined text-primary">analytics</span>
-            <span className="text-[11px] font-bold uppercase tracking-[0.05em]">
-              AI Insight
-            </span>
-          </div>
-          <p className="text-sm leading-relaxed text-content">
-            AI insights for spending velocity, projected grades, and budget
-            recommendations are still underway. Current cutoff dates and actions
-            remain available.
-          </p>
-          <div className="border-t border-outline-variant pt-2">
-            <p className="text-sm text-content-muted">
-              No AI-generated cutoff grade is calculated in this MVP release.
-            </p>
-          </div>
-        </div>
-      </div>
-    </SectionCard>
-  )
-}
-
-function HistoricalRecordsPanel({
-  currentCutoff,
-  cutoffs,
-  isLoading,
-  onCreate,
-  onClose,
-  onDelete,
-  onEdit,
-}) {
   return (
-    <section className="border border-outline-variant bg-surface-container-lowest">
-      <div className="flex items-center justify-between gap-3 border-b border-outline-variant p-4">
-        <h2 className="font-heading text-lg font-semibold leading-6 text-content">
-          Historical Performance
-        </h2>
-        <Button type="button" variant="secondary" onClick={onCreate}>
-          Add Cutoff
-        </Button>
+    <form className="space-y-4" onSubmit={save}>
+      <div>
+        <h2 className="font-heading text-xl font-bold text-content">How do you want to plan your money?</h2>
+        <p className="mt-1 text-sm text-content-muted">Pick what fits your life right now. You don&apos;t need a job, fixed income, or even a budget to start.</p>
       </div>
-      <div className="p-3">
-        {isLoading ? (
-          <LoadingState label="Loading salary cutoffs" />
-        ) : (
-          <CutoffList
-            currentCutoff={currentCutoff}
-            cutoffs={cutoffs}
-            onClose={onClose}
-            onDelete={onDelete}
-            onEdit={onEdit}
-          />
-        )}
+      <div className="grid gap-3 md:grid-cols-2">
+        {RHYTHMS.map((choice) => <RhythmChoice key={choice.id} choice={choice} selected={mode === choice.id} onSelect={() => { setMode(choice.id); setCadence('monthly'); setError(null) }} />)}
       </div>
-    </section>
+      {mode && (
+        <section className="space-y-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-4 sm:p-5">
+          <h3 className="font-heading text-lg font-semibold text-content">{RHYTHMS.find(({ id }) => id === mode).name}</h3>
+          {mode === 'free_flow' ? <p className="text-sm text-content-muted">{current || cutoffs.some(({ status, startDate }) => status === 'planned' && startDate >= today) ? 'Existing periods stay intact and continue until their end dates. When no period covers today, you will see your monthly activity without a deadline.' : 'Start tracking now. Your overview will show your recorded activity this month. You can choose a review schedule whenever you like.'}</p> : <>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {mode === 'payday' && <>
+                <SelectField label="How often are you usually paid?" value={cadence} onChange={setCadence}>
+                  <option value="monthly">Once a month</option><option value="twice_monthly">Twice a month</option>
+                </SelectField>
+                <Input id="rhythm-payday1" label={cadence === 'monthly' ? 'Payment day of the month' : 'First payment day'} type="number" min="1" max="31" required value={payday1} onChange={(event) => setPayday1(event.target.value)} />
+                {cadence === 'twice_monthly' && <Input id="rhythm-payday2" label="Second payment day" type="number" min="1" max="31" required value={payday2} onChange={(event) => setPayday2(event.target.value)} />}
+                <Input id="rhythm-expected-income" label="Expected amount per period (optional)" type="number" min="0" step="0.01" value={expectedIncome} onChange={(event) => setExpectedIncome(event.target.value)} />
+              </>}
+              {mode === 'calendar' && <SelectField label="How often do you want to check in?" value={cadence} onChange={setCadence}>
+                {CALENDAR_CADENCES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+              </SelectField>}
+              <Input id="rhythm-start" label={mode === 'payday' ? 'Date to plan from' : 'Start date'} type="date" min={earliest} required value={startDate} onChange={(event) => setStartDate(event.target.value)} />
+              {mode === 'flexible' && <Input id="rhythm-review" label="Review date" type="date" min={startDate} required value={endDate} onChange={(event) => setEndDate(event.target.value)} />}
+            </div>
+            <p className="text-sm text-content-muted">{mode === 'payday' ? 'Dates follow your payment schedule; for shorter months the payment day is the last day of the month. Expected money is not money received.' : mode === 'calendar' ? 'Your first monthly review ends at month-end. Weekly and two-week reviews start on the date you choose. Create the next period when you are ready.' : 'Your review date is a checkpoint, not a deadline to spend. Extend your planning by choosing another period later.'}</p>
+            {preview && <div className="rounded-lg bg-primary-fixed p-3 text-sm text-primary"><strong>Your review period:</strong> {preview.startDate} – {preview.endDate}</div>}
+            {invalid && <p role="status" className="text-sm text-error">{invalid}</p>}
+          </>}
+          {error && <ErrorState title="Unable to save your rhythm" message={error} />}
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" disabled={saving || Boolean(invalid) || (!preview && mode !== 'free_flow')}>{saving ? 'Saving…' : mode === 'free_flow' ? 'Start tracking' : 'Save my rhythm'}</Button>
+            {onCancel && <Button variant="secondary" onClick={onCancel}>Cancel</Button>}
+          </div>
+        </section>
+      )}
+    </form>
   )
 }
 
 export function SalaryCutoffSetupPage() {
-  const navigate = useNavigate()
-  const [createdCutoffGuidance, setCreatedCutoffGuidance] = useState(null)
-  const [formError, setFormError] = useState(null)
-  const [isFormOpen, setIsFormOpen] = useState(false)
-  const {
-    clearError,
-    clearEditingCutoff,
-    closeCutoff,
-    currentCutoff,
-    createNextCutoff,
-    cutoffs,
-    deleteCutoff,
-    editingCutoff,
-    error,
-    isLoading,
-    isSaving,
-    saveCutoff,
-    setEditingCutoff,
-  } = useSalaryCutoffs()
-  const cutoffKpis = getCutoffKpis(cutoffs)
-  const activeCutoff = cutoffKpis.activeCutoff
+  const { currentCutoff, cutoffs, isLoading, error, isSaving, editingCutoff, setEditingCutoff, clearEditingCutoff, saveCutoff, createNextCutoff, closeCutoff, deleteCutoff, loadCutoffs } = useSalaryCutoffs()
+  const [showSetup, setShowSetup] = useState(false)
+  const [activity, setActivity] = useState(null)
+  const [message, setMessage] = useState(null)
+  const [actionError, setActionError] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const preference = useSettingsStore((state) => state.settings?.rhythmPreference)
+  const { refreshHeaderStatus } = useHeader()
 
-  async function handleDelete(id) {
-    if (window.confirm('Delete this salary cutoff?')) {
-      await deleteCutoff(id)
-    }
+  useEffect(() => { settingsService.loadSettings().catch(() => {}) }, [])
+  useEffect(() => {
+    let mounted = true
+    if (!isLoading) rhythmService.loadActivity(currentCutoff).then((value) => { if (mounted) setActivity(value) }).catch((error) => { if (mounted) setActionError(error.message) })
+    return () => { mounted = false }
+  }, [currentCutoff, isLoading])
+
+  const scheduledNext = [...cutoffs].reverse().find((period) => period.status === 'planned' && period.startDate > localDate())
+  async function refresh() {
+    await loadCutoffs()
+    await refreshHeaderStatus()
   }
 
-  async function handleCreateNextCutoff(id) {
+  async function onSaved(mode) {
+    setShowSetup(false)
+    setMessage(mode === 'free_flow' ? 'Free flow preference saved. Your records and existing periods are unchanged.' : 'Your review period is saved. Your existing transactions are unchanged.')
+    await refresh()
+  }
+
+  async function next() {
+    setBusy(true)
+    setActionError(null)
     try {
-      await createNextCutoff(id)
-    } catch {
-      // The hook owns the user-facing error state for this page action.
-    }
+      await createNextCutoff(currentCutoff.id)
+      setMessage('Next period saved.')
+      await refreshHeaderStatus()
+    } catch (error) { setActionError(error.message) } finally { setBusy(false) }
   }
 
-  function openCreateForm() {
-    clearError()
-    clearEditingCutoff()
-    setFormError(null)
-    setIsFormOpen(true)
-  }
-
-  function openEditForm(cutoff) {
-    clearError()
-    setFormError(null)
-    setEditingCutoff(cutoff)
-    setIsFormOpen(true)
-  }
-
-  function closeForm() {
-    clearError()
-    clearEditingCutoff()
-    setFormError(null)
-    setIsFormOpen(false)
-  }
-
-  async function submitCutoff(values) {
-    setFormError(null)
-
+  async function cancelNext() {
+    if (!scheduledNext || !window.confirm('Cancel this upcoming review period? Only unused future periods can be cancelled.')) return
+    setBusy(true)
+    setActionError(null)
     try {
-      const wasEditing = Boolean(editingCutoff)
-      const savedCutoff = await saveCutoff(values)
-      setIsFormOpen(false)
-
-      if (!wasEditing) {
-        setCreatedCutoffGuidance(savedCutoff)
-      }
-    } catch (saveError) {
-      setFormError(saveError.message || 'Unable to save salary cutoff')
-      throw saveError
-    }
+      await rhythmService.cancelUpcomingPeriod(scheduledNext.id)
+      setMessage('Upcoming review period cancelled. No transactions were removed.')
+      await refresh()
+    } catch (error) { setActionError(error.message) } finally { setBusy(false) }
   }
 
+  const choose = showSetup || (!currentCutoff && !scheduledNext && preference !== 'free_flow')
   return (
     <div className="space-y-6">
-      <CutoffKpiGrid
-        activeCutoff={activeCutoff}
-        daysRemaining={cutoffKpis.daysRemaining}
-      />
-
-      <DismissiblePageHelper
-        pageKey="salary-cutoff"
-        title={activeCutoff ? 'Salary-funded cycle tracking' : 'Create the current salary cycle'}
-        message={
-          activeCutoff
-            ? 'Current-cycle KPIs use the active cutoff. Planned cutoffs can prepare the next salary-funded period.'
-            : 'Start with a salary cutoff so income, expenses, savings, dashboard, and cashflow share the same period.'
-        }
-      />
-
-      {error && !isFormOpen ? (
-        <ErrorState title="Unable to process salary cutoffs" message={error} />
-      ) : null}
-
-      {createdCutoffGuidance ? (
-        <section className="border border-secondary/25 bg-secondary-container/20 p-4">
-          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-            <div>
-              <h2 className="font-heading text-lg font-semibold text-content">
-                Cutoff created
-              </h2>
-              <p className="mt-1 text-sm text-content-muted">
-                Next step: record your income for this cutoff so PesoPilot can
-                calculate your cashflow accurately.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                onClick={() => navigate('/income')}
-              >
-                Record Income
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setCreatedCutoffGuidance(null)}
-              >
-                Later
-              </Button>
-            </div>
-          </div>
-        </section>
-      ) : null}
-
-      <CutoffManagementPanel
-        activeCutoff={activeCutoff}
-        onCreateNextCutoff={handleCreateNextCutoff}
-        onEdit={openEditForm}
-      />
-
-      <HistoricalRecordsPanel
-        currentCutoff={currentCutoff}
-        cutoffs={cutoffs}
-        isLoading={isLoading}
-        onCreate={openCreateForm}
-        onClose={closeCutoff}
-        onDelete={handleDelete}
-        onEdit={openEditForm}
-      />
-
-      <Modal
-        isOpen={isFormOpen || Boolean(editingCutoff)}
-        title={editingCutoff ? 'Edit Salary Cutoff' : 'Create Salary Cutoff'}
-        description="Define the local period used for expense grouping."
-        size="lg"
-        onClose={closeForm}
-      >
-        <CutoffForm
-          editingCutoff={editingCutoff}
-          framed={false}
-          isSaving={isSaving}
-          submitError={formError}
-          onCancel={closeForm}
-          onSubmit={submitCutoff}
-        />
+      <PageHeader eyebrow="YOUR MONEY, YOUR PACE" title="Rhythm" description="A rhythm is simply how often you want to review your money. Choose what makes sense for you." />
+      {isLoading ? <LoadingState label="Loading your rhythm" /> : <>
+        {(error || actionError) && <ErrorState title="Unable to complete action" message={actionError || error} />}
+        {message && <p role="status" className="rounded-lg bg-primary-fixed p-3 text-sm font-medium text-primary">{message}</p>}
+        {!choose && <SectionCard title={getRhythmName(currentCutoff)} description={currentCutoff ? 'Your current review period' : 'Track your money without a deadline'} actions={<Button onClick={() => setShowSetup(true)} variant="secondary">Choose a rhythm</Button>}>
+          <p className="text-sm text-content-muted">{currentCutoff ? currentCutoff.startDate + ' – ' + currentCutoff.endDate : 'You can record expenses, money received, and savings at any time.'}</p>
+          {scheduledNext && <div className="mt-2 flex flex-wrap items-center gap-2"><p className="text-sm font-semibold text-primary">Next: {getRhythmName(scheduledNext)} · {scheduledNext.startDate} – {scheduledNext.endDate}</p><Button variant="ghost" onClick={cancelNext} disabled={busy}>Cancel next period</Button></div>}
+          {currentCutoff && !scheduledNext && (currentCutoff.rhythmMode === 'calendar' || ['monthly', 'semi_monthly'].includes(currentCutoff.type)) && <Button className="mt-3" onClick={next} disabled={busy}>Plan next period</Button>}
+          {currentCutoff && !isIndependentRhythm(currentCutoff) && <Link to="/dashboard" className="ml-3 text-sm font-semibold text-primary">View current period →</Link>}
+        </SectionCard>}
+        {choose && <RhythmSetup current={currentCutoff} cutoffs={cutoffs} onSaved={onSaved} onCancel={showSetup ? () => setShowSetup(false) : null} />}
+        {activity && (!currentCutoff || isIndependentRhythm(currentCutoff)) && <RhythmActivity activity={activity} period={currentCutoff} page="rhythm" />}
+        <SectionCard title="Your review periods" description="Changing your rhythm never changes transactions you've already recorded. Older salary periods are kept.">
+          <CutoffList currentCutoff={currentCutoff} cutoffs={cutoffs} onClose={async (id) => { await closeCutoff(id); await refreshHeaderStatus() }} onDelete={async (id) => { if (window.confirm('Remove this period? Transactions remain in your ledgers.')) { await deleteCutoff(id); await refreshHeaderStatus() } }} onEdit={setEditingCutoff} />
+        </SectionCard>
+      </>}
+      <Modal isOpen={Boolean(editingCutoff)} title="Edit existing period" description="This is the original payday period editor." onClose={clearEditingCutoff} size="lg">
+        {editingCutoff && <CutoffForm editingCutoff={editingCutoff} framed={false} isSaving={isSaving} submitError={error} onCancel={clearEditingCutoff} onSubmit={async (value) => { await saveCutoff(value); await refreshHeaderStatus() }} />}
       </Modal>
     </div>
   )

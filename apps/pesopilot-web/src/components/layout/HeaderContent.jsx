@@ -1,24 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import { dashboardService } from '@/features/dashboard/services/dashboardService.js'
+import { cutoffService } from '@/features/salary-cutoff/services/cutoffService.js'
+import { localDate } from '@/features/rhythm/services/rhythmModel.js'
 
 import {
   defaultHeaderConfig,
   HeaderContext,
 } from './headerContext.js'
 
-function getNextCutoffLabel(data) {
-  if (!data?.currentCutoff) {
-    return '--'
-  }
-
-  const daysLeft = data?.cutoffProgress?.daysLeft
-
-  if (daysLeft === undefined || daysLeft === null) {
-    return '--'
-  }
-
-  return `${daysLeft}d`
+function getNextCutoffLabel(period) {
+  if (!period) return 'No deadline'
+  const daysLeft = Math.max(0, Math.round((Date.parse(period.endDate) - Date.parse(localDate())) / 86400000))
+  return Number.isFinite(daysLeft) ? daysLeft + 'd' : '--'
 }
 
 export function HeaderProvider({ children }) {
@@ -29,10 +22,10 @@ export function HeaderProvider({ children }) {
 
   const refreshHeaderStatus = useCallback(async () => {
     try {
-      const data = await dashboardService.loadDashboard()
+      const period = await cutoffService.findCurrentCutoff()
 
       setStatusConfig({
-        nextCutoff: getNextCutoffLabel(data),
+        nextCutoff: getNextCutoffLabel(period),
       })
     } catch {
       setStatusConfig({

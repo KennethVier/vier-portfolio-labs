@@ -1,3 +1,4 @@
+import { localDate } from '@/features/rhythm/services/rhythmModel.js'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
@@ -15,7 +16,7 @@ import { cutoffFormDefaults, cutoffSchema } from '../schemas/cutoffSchema.js'
 import { generateSalaryCutoffCycle } from '../services/cutoffCycle.js'
 
 function todayIsoDate() {
-  return new Date().toISOString().slice(0, 10)
+  return localDate()
 }
 
 function mapCutoffToFormValues(cutoff) {

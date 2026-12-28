@@ -1,3 +1,5 @@
+import { isIndependentRhythm, isIsoDate, localDate } from '@/features/rhythm/services/rhythmModel.js'
+
 const monthFormatter = new Intl.DateTimeFormat('en-US', {
   month: 'short',
   year: 'numeric',
@@ -59,6 +61,10 @@ function getScopeCutoffId({ currentCutoff = null, scope, selectedCutoffId = null
   return null
 }
 
+export function filterRecordsByReviewPeriod(records, period, today = localDate()) {
+  return records.filter(({ date }) => isIsoDate(date) && date >= period.startDate && date <= period.endDate && date <= today)
+}
+
 function filterRecordsByCutoff(records = [], cutoffId) {
   if (!cutoffId) {
     return []
@@ -90,6 +96,7 @@ export function sumAmounts(records = []) {
 
 export function filterRecordsForReportScope({
   currentCutoff = null,
+  selectedPeriod = null,
   expenses = [],
   income = [],
   savings = [],
@@ -98,6 +105,15 @@ export function filterRecordsForReportScope({
 } = {}) {
   if (scope === REPORT_SCOPES.all) {
     return { expenses, income, savings }
+  }
+
+  const period = scope === REPORT_SCOPES.currentCutoff ? currentCutoff : selectedPeriod
+  if (isIndependentRhythm(period)) {
+    return {
+      expenses: filterRecordsByReviewPeriod(expenses, period),
+      income: filterRecordsByReviewPeriod(income, period),
+      savings: filterRecordsByReviewPeriod(savings, period),
+    }
   }
 
   const cutoffId = getScopeCutoffId({ currentCutoff, scope, selectedCutoffId })
@@ -319,17 +335,19 @@ export function buildCutoffComparison({
       ),
     )
     .map((cutoff) => {
-      const actualIncome = sumByCutoff(income, cutoff.id)
-      const totalExpenses = sumByCutoff(expenses, cutoff.id)
-      const totalSavings = sumByCutoff(savings, cutoff.id)
+      const independent = isIndependentRhythm(cutoff)
+      const sum = (records) => independent ? sumAmounts(filterRecordsByReviewPeriod(records, cutoff)) : sumByCutoff(records, cutoff.id)
+      const actualIncome = sum(income)
+      const totalExpenses = sum(expenses)
+      const totalSavings = sum(savings)
 
       return {
         actualIncome,
         cutoffId: cutoff.id,
-        expectedIncome: Number(cutoff.expectedIncome) || 0,
+        expectedIncome: independent ? null : Number(cutoff.expectedIncome) || 0,
         isHighlighted: Boolean(cutoff.isHighlighted),
         name: cutoff.name,
-        remainingCash: actualIncome - totalExpenses - totalSavings,
+        remainingCash: independent ? null : actualIncome - totalExpenses - totalSavings,
         totalExpenses,
         totalSavings,
       }

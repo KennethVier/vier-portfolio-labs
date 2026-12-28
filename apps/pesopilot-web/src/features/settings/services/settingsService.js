@@ -1,3 +1,4 @@
+import { HORIZON_PLAN_ID, validatePlan, invalidatePlanAfterPartialImport } from '@/features/horizon/services/horizonModel.js'
 import { useSettingsStore } from '@/app/settingsStore.js'
 import { db } from '@/lib/db/dexie.js'
 import {
@@ -144,7 +145,13 @@ export async function updateSettings(changes) {
     updatedAt: nowIso(),
   })
 
-  await settingsRepository.upsertSettings(settings)
+  await db.transaction('rw', db.settings, async () => {
+    await settingsRepository.upsertSettings(settings)
+    if (settings.currency !== existingSettings.currency) {
+      const plan = await db.settings.get(HORIZON_PLAN_ID)
+      if (plan) await db.settings.put(invalidatePlanAfterPartialImport(plan, true))
+    }
+  })
 
   if (hasConsentChange && changes.cloudAiConsent === true && settings.cloudAiConsent === true) {
     // Only a confirmed persisted explicit user opt-in may clear an active session revocation override.
@@ -184,11 +191,11 @@ export async function buildBackupData() {
 
   await db.open()
 
-  await Promise.all(
-    APPROVED_STORE_NAMES.map(async (storeName) => {
+  await db.transaction('r', db.tables, async () => {
+    await Promise.all(APPROVED_STORE_NAMES.map(async (storeName) => {
       stores[storeName] = await db.table(storeName).toArray()
-    }),
-  )
+    }))
+  })
 
   return {
     app: 'PesoPilot',
@@ -350,6 +357,12 @@ export function validateBackupData(backupData, options = {}) {
     }
   }
 
+  const selected = mode === IMPORT_MODES.FULL ? APPROVED_STORE_NAMES : (options.selectedStores || options.stores || recognizedStores)
+  if (selected.includes(STORE_NAMES.settings)) {
+    const plans = (backupData.stores.settings ?? []).filter(record => record.id === HORIZON_PLAN_ID)
+    if (plans.length > 1) throw new Error('Invalid backup: duplicate Horizon plans.')
+    if (plans.length) validatePlan(plans[0])
+  }
   return true
 }
 
@@ -421,8 +434,13 @@ export async function importBackupData(backupData, options = {}) {
   const targetTables = targetStoreNames.map((name) => db.table(name))
 
   let committedSettings = null
+  const partialFinancialImport = mode === IMPORT_MODES.SELECTIVE && targetStoreNames.some(name =>
+    [STORE_NAMES.settings, STORE_NAMES.income, STORE_NAMES.expenses, STORE_NAMES.savings].includes(name))
+  const transactionTables = partialFinancialImport && !targetStoreNames.includes(STORE_NAMES.settings)
+    ? [...targetTables, db.settings] : targetTables
 
-  await db.transaction('rw', targetTables, async () => {
+  await db.transaction('rw', transactionTables, async () => {
+    const priorPlan = partialFinancialImport ? await db.settings.get(HORIZON_PLAN_ID) : null
     // 1. Clear target tables only
     await Promise.all(targetTables.map((table) => table.clear()))
 
@@ -436,6 +454,16 @@ export async function importBackupData(backupData, options = {}) {
 
     // 3. Atomically ensure defaults within permitted import scope
     committedSettings = await ensureDefaultsWithinTransaction(targetStoreNames)
+    // A mixed restore can change the meaning of an opening balance or reuse
+    // ledger IDs. Preserve a local plan when importing old settings alone, but
+    // require explicit reconciliation before forecasting again.
+    if (partialFinancialImport) {
+      const plan = targetStoreNames.includes(STORE_NAMES.settings)
+        ? (await db.settings.get(HORIZON_PLAN_ID) ?? priorPlan) : priorPlan
+      if (plan) await db.settings.put(invalidatePlanAfterPartialImport(plan,
+        targetStoreNames.includes(STORE_NAMES.expenses) || targetStoreNames.includes(STORE_NAMES.settings),
+        targetStoreNames.includes(STORE_NAMES.income) || targetStoreNames.includes(STORE_NAMES.settings)))
+    }
   })
 
   // The transaction is authoritative; all remaining work is best-effort sync.

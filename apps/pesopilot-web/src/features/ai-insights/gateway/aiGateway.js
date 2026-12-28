@@ -1,4 +1,6 @@
 import { apiClient, normalizeApiError } from '../../../lib/api/client.js'
+import { selectEffectiveCloudAiConsent, useSettingsStore } from '@/app/settingsStore.js'
+import { horizonAiEnabled, validHorizonContext, HORIZON_SIGNAL_VERSION } from '@/features/horizon/services/horizonAiContract.js'
 
 const CLOUD_AI_CONSENT_HEADER = 'X-PesoPilot-Cloud-Ai-Consent'
 const GATEWAY_ACCESS_TOKEN_HEADER = 'X-PesoPilot-Gateway-Token'
@@ -6,7 +8,7 @@ const AUTHORIZATION_HEADER = 'Authorization'
 const IDEMPOTENCY_KEY_HEADER = 'X-PesoPilot-Idempotency-Key'
 const CANONICAL_EXPLANATIONS_PATH = '/api/v1/ai/explanations'
 
-async function requestExplanation(context, options = {}) {
+async function requestAtPath(path, context, options = {}) {
   if (!context || typeof context !== 'object') {
     throw new Error('requestExplanation requires a valid context object.')
   }
@@ -46,7 +48,7 @@ async function requestExplanation(context, options = {}) {
 
   try {
     const response = await apiClient.post(
-      CANONICAL_EXPLANATIONS_PATH,
+      path,
       { context },
       requestConfig,
     )
@@ -56,8 +58,23 @@ async function requestExplanation(context, options = {}) {
   }
 }
 
+// Defense in depth: callers of the transport cannot accidentally serialize a
+// complete local Horizon snapshot or use this route when the capability is off.
+async function requestHorizonExplanation(context, options = {}) {
+  if (!horizonAiEnabled() || !validHorizonContext(context)
+      || options.confirmed !== true || options.cloudAiConsent !== true
+      || !selectEffectiveCloudAiConsent(useSettingsStore.getState())
+      || typeof options.accessToken !== 'string' || !options.accessToken.trim()
+      || globalThis.navigator?.onLine === false || options.signal?.aborted) {
+    throw new Error('Horizon cloud explanation is unavailable')
+  }
+  return requestAtPath('/api/v1/ai/horizon/explanations',
+    { version: HORIZON_SIGNAL_VERSION, topics: [...context.topics] }, options)
+}
+
 export const aiGateway = Object.freeze({
   name: 'ai-gateway',
   status: 'ready',
-  requestExplanation,
+  requestExplanation: (context, options) => requestAtPath(CANONICAL_EXPLANATIONS_PATH, context, options),
+  requestHorizonExplanation,
 })

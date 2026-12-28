@@ -1,3 +1,4 @@
+import { isIndependentRhythm } from '@/features/rhythm/services/rhythmModel.js'
 import { expenseRepository } from '@/lib/db/repositories/expenseRepository.js'
 import { incomeRepository } from '@/lib/db/repositories/incomeRepository.js'
 import { savingsRepository } from '@/lib/db/repositories/savingsRepository.js'
@@ -42,7 +43,7 @@ export const cashflowService = {
   async calculateCashflowForCutoff(cutoffId) {
     const bundle = await fetchCutoffRecordBundle(cutoffId)
 
-    if (!bundle) {
+    if (!bundle || isIndependentRhythm(bundle.cutoff)) {
       return EMPTY_CASHFLOW_RESULT
     }
 
@@ -70,7 +71,7 @@ export const cashflowService = {
   async calculateForecastForCutoff(cutoffId, asOfDate) {
     const bundle = await fetchCutoffRecordBundle(cutoffId)
 
-    if (!bundle) {
+    if (!bundle || isIndependentRhythm(bundle.cutoff)) {
       return EMPTY_FORECAST_RESULT
     }
 
@@ -108,7 +109,7 @@ export const cashflowService = {
   async calculateCashflowAndForecastForCutoff(cutoffId, asOfDate) {
     const bundle = await fetchCutoffRecordBundle(cutoffId)
 
-    if (!bundle) {
+    if (!bundle || isIndependentRhythm(bundle.cutoff)) {
       return EMPTY_CASHFLOW_AND_FORECAST_RESULT
     }
 

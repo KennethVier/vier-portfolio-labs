@@ -150,11 +150,11 @@ export function AiSummaryCard({
       data-testid="ai-summary-container"
     >
       {/* Header bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant bg-surface-container-low px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant bg-primary-fixed px-5 py-4">
         <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-primary text-xl">auto_awesome</span>
+          <span className="material-symbols-outlined grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-container-lowest text-primary text-xl">auto_awesome</span>
           <div>
-            <h2 className="font-label-caps text-label-caps uppercase text-on-surface-variant">
+            <h2 className="font-heading text-base font-semibold text-on-surface">
               AI Financial Summary
             </h2>
             <p className="text-body-sm text-on-surface-variant">
@@ -167,7 +167,7 @@ export function AiSummaryCard({
           {cloudAiConsent ? (
             <>
               <span
-                className="inline-flex items-center gap-1 rounded bg-primary-container/60 px-2 py-0.5 text-xs font-semibold text-on-primary-container"
+                className="inline-flex items-center gap-1 rounded-full bg-primary-fixed px-2 py-0.5 text-xs font-semibold text-on-primary-fixed-variant"
                 data-testid="ai-consent-active-badge"
               >
                 <span className="material-symbols-outlined text-xs">cloud_done</span>
@@ -255,8 +255,8 @@ export function AiSummaryCard({
               </p>
               <p className="text-body-sm text-on-surface-variant leading-relaxed">
                 Cloud AI summaries are disabled by default and require an internet connection.
-                When enabled and triggered by you, PesoPilot transmits only your aggregated cutoff
-                summary, category totals, and deterministic recommendations to PesoPilot&apos;s
+                When enabled and triggered by you, Sulyap transmits only your aggregated cutoff
+                summary, category totals, and deterministic recommendations to Sulyap&apos;s
                 backend AI gateway (Google Gemini). Raw transaction histories, notes, and account
                 identifiers are never sent.
               </p>
@@ -277,7 +277,7 @@ export function AiSummaryCard({
               />
               <span>
                 I understand that selected aggregated financial summary context will be transmitted
-                to PesoPilot&apos;s backend AI gateway (Google Gemini) when I click{' '}
+                to Sulyap&apos;s backend AI gateway (Google Gemini) when I click{' '}
                 <strong>Explain with AI</strong>.
               </span>
             </label>
@@ -358,7 +358,7 @@ export function AiSummaryCard({
               </p>
               <p className="text-xs text-on-surface-variant">
                 Requires internet connectivity. Only aggregated summary context is sent through
-                PesoPilot&apos;s backend Gemini gateway when you click below.
+                Sulyap&apos;s backend Gemini gateway when you click below.
               </p>
             </div>
 
@@ -384,7 +384,7 @@ export function AiSummaryCard({
                   Generating financial summary explanation...
                 </p>
                 <p className="text-body-sm text-on-surface-variant">
-                  Applying privacy guardrails and requesting explanation from PesoPilot&apos;s
+                  Applying privacy guardrails and requesting explanation from Sulyap&apos;s
                   backend Gemini gateway.
                 </p>
               </div>
@@ -453,7 +453,7 @@ export function AiSummaryCard({
                   Cloud AI Service Temporarily Unavailable
                 </p>
                 <p className="text-body-sm text-on-surface leading-relaxed">
-                  PesoPilot could not complete the explanation through the backend AI gateway.
+                  Sulyap could not complete the explanation through the backend AI gateway.
                   Your local financial data and deterministic insights remain safe and unchanged.
                 </p>
               </div>
@@ -534,7 +534,7 @@ export function AiSummaryCard({
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <p className="text-xs text-on-surface-variant italic">
                 AI observations are explanatory suggestions generated via Google Gemini.
-                Deterministic PesoPilot figures and recommendations remain authoritative.
+                Deterministic Sulyap figures and recommendations remain authoritative.
               </p>
 
               <Button

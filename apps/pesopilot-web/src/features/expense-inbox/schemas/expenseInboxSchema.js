@@ -1,3 +1,4 @@
+import { localDate } from '@/features/rhythm/services/rhythmModel.js'
 import { z } from 'zod'
 
 import { PAYMENT_METHODS } from '@/features/expenses/constants/expenseConstants.js'
@@ -51,5 +52,5 @@ export const expenseInboxFormDefaults = {
   status: 'PENDING',
   suggestedCategoryId: '',
   suggestedPaymentMethod: '',
-  transactionDate: new Date().toISOString().slice(0, 10),
+  transactionDate: localDate(),
 }

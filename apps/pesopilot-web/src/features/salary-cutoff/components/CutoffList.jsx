@@ -4,6 +4,7 @@ import { DataGrid } from '@/components/ui/DataGrid.jsx'
 import { EmptyState } from '@/components/ui/EmptyState.jsx'
 
 import { CutoffCard } from './CutoffCard.jsx'
+import { getRhythmName, isIndependentRhythm } from '@/features/rhythm/services/rhythmModel.js'
 import { CutoffStatusBadge } from './CutoffStatusBadge.jsx'
 import { getCutoffTypeLabel } from '../constants/cutoffConstants.js'
 
@@ -26,8 +27,8 @@ export function CutoffList({
   if (cutoffs.length === 0) {
     return (
       <EmptyState
-        title="No salary cutoffs yet"
-        message="Create a cutoff to start grouping local expenses by pay period."
+        title="No review periods yet"
+        message="Choose a rhythm anytime, or track without a review period."
       />
     )
   }
@@ -38,7 +39,7 @@ export function CutoffList({
       <div>
         <div className="font-semibold text-content">{cutoff.name}</div>
         <div className="text-xs text-content-muted">
-          {getCutoffTypeLabel(cutoff.type)}
+          {(isIndependentRhythm(cutoff) ? getRhythmName(cutoff) : getCutoffTypeLabel(cutoff.type))}
         </div>
       </div>
     ),
@@ -51,31 +52,27 @@ export function CutoffList({
     ),
     expectedIncome: (
       <span className="block text-right font-mono font-semibold">
-        {formatMoney(cutoff.expectedIncome)}
+        {isIndependentRhythm(cutoff) ? 'No income target' : formatMoney(cutoff.expectedIncome)}
       </span>
     ),
     actions: (
       <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="secondary" onClick={() => onEdit(cutoff)}>
-          Edit
-        </Button>
-        {cutoff.status !== 'closed' ? (
+        {!isIndependentRhythm(cutoff) && <Button variant="secondary" onClick={() => onEdit(cutoff)}>Edit</Button>}
+        {!isIndependentRhythm(cutoff) && cutoff.status !== 'closed' ? (
           <Button variant="secondary" onClick={() => onClose(cutoff.id)}>
             Close
           </Button>
         ) : null}
-        <Button variant="ghost" onClick={() => onDelete(cutoff.id)}>
-          Delete
-        </Button>
+        {!isIndependentRhythm(cutoff) && <Button variant="ghost" onClick={() => onDelete(cutoff.id)}>Delete</Button>}
       </div>
     ),
   }))
 
   const columns = [
-    { key: 'name', label: 'Cutoff' },
+    { key: 'name', label: 'Review period' },
     { key: 'period', label: 'Period' },
     { key: 'status', label: 'Status' },
-    { key: 'expectedIncome', label: 'Expected Income' },
+    { key: 'expectedIncome', label: 'Income target (optional)' },
     { key: 'actions', label: '' },
   ]
 

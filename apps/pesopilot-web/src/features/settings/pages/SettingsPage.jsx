@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { useSettingsStore } from '@/app/settingsStore.js'
+import { exportBackupFile } from '@/lib/mobile/backupExport.js'
 import { useCloudAiAuth } from '@/features/auth/useCloudAiAuth.js'
 import { SectionCard, StatusBadge } from '@/components/dashboard'
 import { DismissiblePageHelper } from '@/components/guidance/DismissiblePageHelper.jsx'
@@ -153,7 +154,7 @@ function GeneralSection({ isSaving, onUpdate, settings }) {
     <section id="general">
       <SectionCard
         title="General"
-        description="Regional preferences for PesoPilot displays and future localized behavior."
+        description="Regional preferences for Sulyap displays and future localized behavior."
       >
         <div className="divide-y divide-outline-variant overflow-hidden rounded border border-outline-variant">
           <PreferenceRow
@@ -244,7 +245,7 @@ function CategorizationSection() {
     <section id="categorization">
       <SectionCard
         title="Categorization"
-        description="Local rules help PesoPilot suggest expense categories without external AI."
+        description="Local rules help Sulyap suggest expense categories without external AI."
       >
         <div className="overflow-hidden rounded border border-outline-variant">
           <PreferenceRow
@@ -284,7 +285,7 @@ function AiPrivacySection({ isSaving, onUpdate, settings }) {
     <section id="ai-&-privacy">
       <SectionCard
         title="AI & Privacy"
-        description="Control optional cloud AI financial explanations routed through PesoPilot's backend gateway."
+        description="Control optional cloud AI financial explanations routed through Sulyap's backend gateway."
         actions={
           <StatusBadge tone={isConsentActive ? 'info' : 'neutral'}>
             {isConsentActive ? 'Cloud AI Consent Active' : 'Rules Only (Offline)'}
@@ -299,8 +300,8 @@ function AiPrivacySection({ isSaving, onUpdate, settings }) {
               </p>
               <p className="font-body-sm text-body-sm text-on-surface-variant">
                 Disabled by default. Requires an internet connection. When enabled and you explicitly click{' '}
-                <strong>Explain with AI</strong>, PesoPilot transmits only aggregated cutoff summaries,
-                category totals, and deterministic recommendations to PesoPilot&apos;s backend AI gateway.
+                <strong>Explain with AI</strong>, Sulyap transmits only aggregated cutoff summaries,
+                category totals, and deterministic recommendations to Sulyap&apos;s backend AI gateway.
                 Raw transaction histories, notes, and credentials are never sent.
               </p>
             </div>
@@ -440,7 +441,7 @@ function DataManagementSection({
         <div className="overflow-hidden rounded border border-outline-variant">
           <DataActionRow
             title="Export Data"
-            description="Download a JSON backup containing current local PesoPilot records as-is."
+            description="Download a JSON backup containing current local Sulyap records as-is."
             actions={
               <Button onClick={onExport} disabled={isSaving} variant="secondary">
                 <span className="material-symbols-outlined text-sm">download</span>
@@ -451,7 +452,7 @@ function DataManagementSection({
 
           <DataActionRow
             title="Import Data"
-            description="Importing replaces existing local PesoPilot data after typing IMPORT."
+            description="Importing replaces existing local Sulyap data after typing IMPORT."
             actions={
               <>
                 <input
@@ -477,7 +478,7 @@ function DataManagementSection({
 
           <DataActionRow
             title="Reset Local Data"
-            description="Deletes local PesoPilot IndexedDB data and reseeds defaults after typing RESET."
+            description="Deletes local Sulyap IndexedDB data and reseeds defaults after typing RESET."
             tone="critical"
             actions={
               <Button
@@ -556,18 +557,6 @@ function ConfirmationModal({
   )
 }
 
-function downloadJsonBackup(backupData, fileName) {
-  const blob = new Blob([JSON.stringify(backupData, null, 2)], {
-    type: 'application/json',
-  })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = fileName
-  link.click()
-  URL.revokeObjectURL(url)
-}
-
 async function readJsonFile(file) {
   return JSON.parse(await file.text())
 }
@@ -627,8 +616,12 @@ export function SettingsPage() {
 
   async function handleExport() {
     setLocalError('')
-    const { backupData, fileName } = await exportData()
-    downloadJsonBackup(backupData, fileName)
+    try {
+      const { backupData, fileName } = await exportData()
+      await exportBackupFile(backupData, fileName)
+    } catch {
+      setLocalError('Unable to export backup. Please try again.')
+    }
   }
 
   async function handleImportFile(event) {
@@ -742,7 +735,7 @@ export function SettingsPage() {
                       Unavailable in MVP Settings
                     </p>
                     <p className="text-body-sm text-on-surface-variant">
-                      Salary configuration remains in Salary Cutoff and Income.
+                      Review schedules are managed in Rhythm. Record money received in Income.
                       Tax, notifications, user accounts, and cloud database sync are not part of MVP.
                     </p>
                   </div>
@@ -758,25 +751,25 @@ export function SettingsPage() {
         confirmationPhrase="IMPORT"
         description={
           pendingImportData
-            ? `Importing will replace all local PesoPilot records across ${Object.keys(pendingImportData.stores || {}).filter((storeName) =>
+            ? `Importing will replace all local Sulyap records across ${Object.keys(pendingImportData.stores || {}).filter((storeName) =>
               APPROVED_STORE_NAMES.includes(storeName),
             ).length
             } stores with backup data${pendingImportData.exportedAt
               ? ` exported on ${new Date(pendingImportData.exportedAt).toLocaleDateString()}`
               : ''
             }.`
-            : 'Importing replaces existing local PesoPilot data.'
+            : 'Importing replaces existing local Sulyap data.'
         }
         isOpen={isImportModalOpen}
         isSaving={isSaving}
         onClose={() => setIsImportModalOpen(false)}
         onConfirm={handleConfirmImport}
-        title="Import PesoPilot Backup"
+        title="Import Sulyap Backup"
       />
 
       <ConfirmationModal
         confirmationPhrase="RESET"
-        description="Resetting clears local PesoPilot data and restores defaults."
+        description="Resetting clears local Sulyap data and restores defaults."
         isOpen={isResetModalOpen}
         isSaving={isSaving}
         onClose={() => setIsResetModalOpen(false)}

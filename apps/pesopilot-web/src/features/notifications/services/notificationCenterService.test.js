@@ -127,7 +127,12 @@ describe('notificationCenterService', () => {
     ])
   })
 
+  async function createAlertPeriod() {
+    return db.salary_cutoffs.add({ id: 10, name: 'Test period', type: 'custom', startDate: '2020-01-01', endDate: '2099-01-01', status: 'active' })
+  }
+
   it('surfaces active budget shock alerts as notifications', async () => {
+    await createAlertPeriod()
     await budgetShockAlertRepository.create({
       cutoffId: 10,
       level: 'red',
@@ -152,7 +157,14 @@ describe('notificationCenterService', () => {
     )
   })
 
+  it('does not show orphaned historical budget shock warnings when tracking without a current period', async () => {
+    await budgetShockAlertRepository.create({ cutoffId: 10, level: 'red', status: 'active', message: 'Old warning.' })
+    const result = await notificationCenterService.loadNotifications()
+    expect(result.notifications.some((notification) => notification.type === 'budget_shock_alert')).toBe(false)
+  })
+
   it('deduplicates active budget shock alerts for the same cutoff, favoring red over orange', async () => {
+    await createAlertPeriod()
     // Insert both red and orange for cutoff 10
     await budgetShockAlertRepository.create({
       cutoffId: 10,

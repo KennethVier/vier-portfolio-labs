@@ -120,6 +120,7 @@ export function useSalaryCutoffs() {
     error,
     isLoading,
     isSaving,
+    loadCutoffs,
     saveCutoff,
     setEditingCutoff,
   }

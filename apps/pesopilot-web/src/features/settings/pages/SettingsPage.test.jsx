@@ -184,7 +184,7 @@ describe('SettingsPage Finding 4 — Import Confirmation Summary', () => {
     })
 
     // Modal is open
-    expect(document.body.textContent).toContain('Import PesoPilot Backup')
+    expect(document.body.textContent).toContain('Import Sulyap Backup')
 
     // Inject post-commit failure into useSettingsStore.getState().setSettings
     const storeState = (await import('@/app/settingsStore.js')).useSettingsStore.getState()
@@ -218,7 +218,7 @@ describe('SettingsPage Finding 4 — Import Confirmation Summary', () => {
 
     // Modal must be closed
     expect(document.body.querySelector('input[autoComplete="off"]')).toBeNull()
-    expect(document.body.textContent).not.toContain('Import PesoPilot Backup')
+    expect(document.body.textContent).not.toContain('Import Sulyap Backup')
 
     // Assert IndexedDB replacement committed successfully
     const expenses = await db.expenses.toArray()
@@ -297,7 +297,7 @@ describe('SettingsPage Finding 4 — Import Confirmation Summary', () => {
     })
 
     // Modal is open
-    expect(document.body.textContent).toContain('Import PesoPilot Backup')
+    expect(document.body.textContent).toContain('Import Sulyap Backup')
 
     // The page requests full imports; route the real service to selective scope
     // to exercise its read-failure result through the actual hook and UI.
@@ -306,7 +306,9 @@ describe('SettingsPage Finding 4 — Import Confirmation Summary', () => {
     const importSpy = vi.spyOn(settingsService, 'importBackupData').mockImplementation((backup) =>
       realImport(backup, { mode: 'selective', selectedStores: ['expenses'] }),
     )
-    const readSpy = vi.spyOn(db.settings, 'get').mockImplementationOnce(async () => {
+    const realGet = db.settings.get.bind(db.settings)
+    const readSpy = vi.spyOn(db.settings, 'get').mockImplementation(async (key) => {
+      if (key === 'horizon-plan-v1') return realGet(key)
       expect(await db.expenses.toArray()).toEqual(stores.expenses)
       throw new Error('Post-commit settings read failed')
     })
@@ -338,7 +340,7 @@ describe('SettingsPage Finding 4 — Import Confirmation Summary', () => {
 
     // Modal must be closed
     expect(document.body.querySelector('input[autoComplete="off"]')).toBeNull()
-    expect(document.body.textContent).not.toContain('Import PesoPilot Backup')
+    expect(document.body.textContent).not.toContain('Import Sulyap Backup')
 
     // Assert IndexedDB replacement committed successfully
     const expenses = await db.expenses.toArray()
@@ -443,7 +445,7 @@ describe('SettingsPage Finding 4 — Import Confirmation Summary', () => {
 
     // Modal must be closed
     expect(document.body.querySelector('input[autoComplete="off"]')).toBeNull()
-    expect(document.body.textContent).not.toContain('Import PesoPilot Backup')
+    expect(document.body.textContent).not.toContain('Import Sulyap Backup')
 
     // Database replacement committed successfully
     const expenses = await db.expenses.toArray()
@@ -507,7 +509,7 @@ describe('SettingsPage Finding 4 — Import Confirmation Summary', () => {
 
     // Modal should NOT open
     expect(document.body.querySelector('input[autoComplete="off"]')).toBeNull()
-    expect(document.body.textContent).not.toContain('Import PesoPilot Backup')
+    expect(document.body.textContent).not.toContain('Import Sulyap Backup')
 
     // UI displays critical error state
     expect(document.body.textContent).toContain('Settings action failed')
@@ -600,7 +602,7 @@ describe('SettingsPage Finding 4 — Import Confirmation Summary', () => {
 
     // Modal closed
     expect(document.body.querySelector('input[autoComplete="off"]')).toBeNull()
-    expect(document.body.textContent).not.toContain('Import PesoPilot Backup')
+    expect(document.body.textContent).not.toContain('Import Sulyap Backup')
 
     // Assert UI notification: success message
     expect(document.body.textContent).toContain(
@@ -624,7 +626,11 @@ describe('SettingsPage Finding 4 — Import Confirmation Summary', () => {
     const previousSettings = hook.settings
     const before = await snapshotAllStores()
     const replacement = { id: 999, amount: 200, merchant: 'Hook committed' }
-    const spy = vi.spyOn(db.settings, 'get').mockImplementationOnce(() => { throw null })
+    const realGet = db.settings.get.bind(db.settings)
+    const spy = vi.spyOn(db.settings, 'get').mockImplementation(key => {
+      if (key === 'horizon-plan-v1') return realGet(key)
+      throw null
+    })
     const storeSpy = vi.spyOn(useSettingsStore.getState(), 'setSettings')
     try {
       let result

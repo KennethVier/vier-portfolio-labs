@@ -77,7 +77,7 @@ describe('cutoffWorkflowReminderService', () => {
       }),
     ).resolves.toEqual([
       expect.objectContaining({
-        actionLabel: 'Create Cutoff',
+        actionLabel: 'Choose a rhythm',
         dismissible: false,
         priority: 1,
         type: 'no_current_cutoff',

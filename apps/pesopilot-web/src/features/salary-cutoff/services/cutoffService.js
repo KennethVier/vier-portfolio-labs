@@ -1,6 +1,8 @@
 import { expenseRepository } from '@/lib/db/repositories/expenseRepository.js'
 import { salaryCutoffRepository } from '@/lib/db/repositories/salaryCutoffRepository.js'
 
+import { calendarEndDate, isIndependentRhythm, localDate } from '@/features/rhythm/services/rhythmModel.js'
+
 import { cutoffSchema } from '../schemas/cutoffSchema.js'
 import { generateSalaryCutoffCycle } from './cutoffCycle.js'
 
@@ -9,7 +11,7 @@ function nowIso() {
 }
 
 function todayIsoDate() {
-  return new Date().toISOString().slice(0, 10)
+  return localDate()
 }
 
 function parseIsoDate(value) {
@@ -64,6 +66,10 @@ function normalizeCutoffPayload(payload, existingCutoff = null) {
         })
 
   return {
+    ...(parsedCutoff.rhythmMode ? {
+      rhythmMode: parsedCutoff.rhythmMode,
+      ...(parsedCutoff.rhythmCadence ? { rhythmCadence: parsedCutoff.rhythmCadence } : {}),
+    } : {}),
     name: parsedCutoff.name,
     type: parsedCutoff.type,
     payday1: parsedCutoff.type === 'custom' ? null : parsedCutoff.payday1,
@@ -106,6 +112,15 @@ async function deactivateOtherActiveCutoffs(activeCutoffId = null) {
 }
 
 function buildNextCutoffPayload(cutoff) {
+  if (cutoff.rhythmMode === 'calendar') {
+    const startDate = formatIsoDate(addDays(parseIsoDate(cutoff.endDate), 1))
+    return {
+      type: 'custom', rhythmMode: 'calendar', rhythmCadence: cutoff.rhythmCadence,
+      name: 'Calendar rhythm · ' + startDate, startDate,
+      endDate: calendarEndDate(startDate, cutoff.rhythmCadence),
+      status: 'planned', expectedIncome: 0,
+    }
+  }
   if (!['monthly', 'semi_monthly'].includes(cutoff.type)) {
     throw new Error('Only Monthly and Semi-monthly cutoffs can generate a next cutoff')
   }
@@ -282,6 +297,9 @@ export const cutoffService = {
       throw new Error('Salary cutoff not found')
     }
 
+    if (isIndependentRhythm(existingCutoff)) {
+      throw new Error('Keep this period intact. Choose a new rhythm for your next period.')
+    }
     const cutoff = normalizeCutoffPayload(payload, existingCutoff)
     await ensureNoDateOverlap(cutoff, id)
 
@@ -336,6 +354,12 @@ export const cutoffService = {
     }
 
     return this.createCutoff(buildNextCutoffPayload(cutoff))
+  },
+
+  // Read-only lookup for reactive views. Lifecycle synchronization is a separate
+  // operation because Dexie live queries must not write to the database.
+  async readCurrentCutoff(date = todayIsoDate()) {
+    return findCurrentCutoffFromList(await salaryCutoffRepository.findAll(), date)
   },
 
   async findCurrentCutoff(date = todayIsoDate()) {
