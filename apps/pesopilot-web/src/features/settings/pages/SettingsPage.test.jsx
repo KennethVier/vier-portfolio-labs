@@ -71,7 +71,7 @@ describe('SettingsPage Finding 4 — Import Confirmation Summary', () => {
     db.close()
   })
 
-  it('displays exactly 13 recognized stores in confirmation modal when backup contains 13 recognized stores and 1 unknown store', async () => {
+  it('displays exactly 15 recognized stores in confirmation modal when backup contains 15 recognized stores and 1 unknown store', async () => {
     // 1. Render SettingsPage within providers
     await act(async () => {
       root.render(
@@ -83,14 +83,14 @@ describe('SettingsPage Finding 4 — Import Confirmation Summary', () => {
       )
     })
 
-    // 2. Prepare backup with 13 approved stores + 1 unknown store (total 14 stores)
+    // 2. Prepare backup with 15 approved stores + 1 unknown store (total 16 stores)
     const stores = {}
     APPROVED_STORE_NAMES.forEach((storeName) => {
       stores[storeName] = []
     })
     stores.future_unknown_store = [{ id: 1, test: true }]
 
-    expect(Object.keys(stores)).toHaveLength(14)
+    expect(Object.keys(stores)).toHaveLength(16)
 
     const backupPayload = {
       app: 'PesoPilot',
@@ -116,10 +116,10 @@ describe('SettingsPage Finding 4 — Import Confirmation Summary', () => {
       fileInput.dispatchEvent(new Event('change', { bubbles: true }))
     })
 
-    // 4. Verify confirmation modal description: must say "across 13 stores", NOT 14
+    // 4. Verify confirmation modal description: must say "across 15 stores", NOT 16
     const modalText = document.body.textContent
-    expect(modalText).toContain('across 13 stores')
-    expect(modalText).not.toContain('across 14 stores')
+    expect(modalText).toContain('across 15 stores')
+    expect(modalText).not.toContain('across 16 stores')
   })
 
   it.each(syncExceptions)('displays synchronization warning when Zustand throws %s after commit', async (_label, thrown) => {

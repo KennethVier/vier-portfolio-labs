@@ -6,7 +6,7 @@ import { migrations } from './migrations.js'
 import {
   APPROVED_STORE_NAMES,
   DEFAULT_SETTINGS_ID,
-  pesopilotSchemaV2,
+  pesopilotSchemaV3,
 } from './schema.js'
 import {
   defaultCategories,
@@ -59,11 +59,11 @@ describe('PesoPilot Dexie foundation', () => {
       ]),
     )
 
-    expect(Object.keys(pesopilotSchemaV2).sort()).toEqual(
+    expect(Object.keys(pesopilotSchemaV3).sort()).toEqual(
       [...APPROVED_STORE_NAMES].sort(),
     )
 
-    Object.entries(pesopilotSchemaV2).forEach(([storeName, schemaDefinition]) => {
+    Object.entries(pesopilotSchemaV3).forEach(([storeName, schemaDefinition]) => {
       expect(schemaByStore[storeName]).toEqual(
         parseSchemaDefinition(schemaDefinition),
       )

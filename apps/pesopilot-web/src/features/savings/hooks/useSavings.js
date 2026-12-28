@@ -158,6 +158,7 @@ export function useSavings() {
     savings,
     savingsGoals,
     savingsKpis,
+    loadSavings,
     setEditingGoal,
     setEditingSavings,
     updateFilters,

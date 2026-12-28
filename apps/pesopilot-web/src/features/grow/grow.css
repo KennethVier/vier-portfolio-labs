@@ -1,0 +1,214 @@
+.grow-ui {
+  font: 400 0.92rem/1.5 var(--font-heading);
+  color: var(--color-on-surface);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.grow-ui * {
+  min-width: 0;
+}
+.grow-ui h2,
+.grow-ui h3,
+.grow-ui strong {
+  font-weight: 600;
+}
+.grow-ui h2 {
+  font-size: 1.2rem;
+  line-height: 1.25;
+}
+.grow-ui h3 {
+  font-size: 1.03rem;
+}
+.grow-ui small,
+.grow-ui .muted {
+  display: block;
+  color: var(--color-on-surface-variant);
+  font-size: 0.84rem;
+}
+.grow-ui button,
+.grow-ui summary,
+.grow-ui a {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  font-weight: 600;
+  color: var(--color-on-primary-fixed-variant);
+  cursor: pointer;
+  padding: 6px 9px;
+  border-radius: 12px;
+}
+.grow-ui summary {
+  display: flex;
+  justify-content: space-between;
+  padding-inline: 0;
+}
+.grow-ui summary:after {
+  content: '＋';
+}
+.grow-ui [open] > summary:after {
+  content: '−';
+}
+.grow-ui button:hover,
+.grow-ui a:hover {
+  background: var(--color-surface-container);
+}
+.grow-ui .primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  padding-inline: 18px;
+}
+.grow-ui .primary:hover {
+  background: var(--color-primary-container);
+}
+.grow-ui button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.grow-ui :focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.grow-ui label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.grow-ui input,
+.grow-ui select {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  padding: 9px;
+  border-radius: 10px;
+  border: 1px solid var(--color-outline);
+  color: var(--color-on-surface);
+  background: var(--color-surface-container-lowest);
+  font-size: 16px;
+}
+.grow-ui .stack {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.grow-ui .row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.grow-ui .paper,
+.grow-ui .tile {
+  border: 1px solid var(--color-outline-variant);
+  border-radius: 16px;
+  padding: 16px;
+  background: var(--color-surface-container-lowest);
+}
+.grow-ui .wash {
+  background: linear-gradient(
+    120deg,
+    var(--color-surface-container-low),
+    var(--color-primary-fixed)
+  );
+  padding: 16px;
+  border-radius: 16px;
+}
+.grow-ui .warning {
+  background: var(--color-tertiary-container);
+  color: var(--color-on-tertiary-container);
+  padding: 12px;
+  border-radius: 12px;
+}
+.grow-ui .number {
+  font-size: 1.55rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.grow-ui progress {
+  width: 100%;
+  height: 10px;
+  border-radius: 10px;
+  overflow: hidden;
+  accent-color: var(--color-secondary);
+}
+.grow-ui progress::-webkit-progress-bar {
+  background: var(--color-surface-container-highest);
+}
+.grow-ui progress::-webkit-progress-value {
+  background: var(--color-secondary);
+  border-radius: 10px;
+}
+.grow-ui .tile {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 2px;
+  min-height: 58px;
+  font-size: 0.8rem;
+  border-radius: 10px;
+}
+.grow-ui .filled {
+  background: var(--color-secondary-container);
+  color: var(--color-on-secondary-container);
+}
+.grow-ui .chosen {
+  box-shadow: inset 0 0 0 2px var(--color-primary);
+}
+.grow-ui .cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 12px;
+}
+dialog.grow-ui {
+  position: fixed;
+  width: min(100%, 680px);
+  max-width: 100%;
+  max-height: 90dvh;
+  margin: auto auto 0;
+  border-radius: 24px 24px 0 0;
+  background: var(--color-surface-bright);
+  padding: 0;
+  overscroll-behavior: contain;
+}
+dialog.grow-ui::backdrop {
+  background: rgba(19, 42, 66, 0.46);
+  backdrop-filter: blur(3px);
+}
+.grow-ui header {
+  position: sticky;
+  top: 0;
+  background: var(--color-surface-bright);
+  border-bottom: 1px solid var(--color-outline-variant);
+  padding: 8px 16px;
+  z-index: 1;
+}
+.grow-ui .inside {
+  padding: 18px 16px calc(22px + env(safe-area-inset-bottom));
+}
+.grow-ui .grid-steps {
+  display: grid;
+  gap: 5px;
+}
+.grow-ui .eyebrow {
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-on-primary-fixed-variant);
+  font-weight: 600;
+}
+body:has(dialog.grow-ui[open]) {
+  overflow: hidden;
+}
+@media (min-width: 700px) {
+  dialog.grow-ui {
+    margin: auto;
+    border-radius: 24px;
+  }
+  .grow-ui .inside {
+    padding: 24px;
+  }
+}

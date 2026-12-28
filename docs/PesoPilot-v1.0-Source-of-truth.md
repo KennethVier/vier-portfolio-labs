@@ -516,3 +516,8 @@ Current Version:
 ```txt
 PesoPilot v1.0
 ```
+
+
+## Sulyap Personal · Grow amendment
+
+The owner approved twelve configurable saving challenges within Savings. This supersedes the original MVP deferral for this scope only. Legacy savings goal CRUD remains deferred. See [Grow implementation and UAT](Sulyap-Grow.md). Earlier entries reflect the available historical documentation snapshot.

@@ -501,3 +501,8 @@ MerchantRule
 FinancialInsight
 └── SalaryCutoff
 ```
+
+
+## Sulyap Personal · Grow amendment
+
+Dexie v3 adds challenges and allocations to the thirteen prior stores. Savings remains the only amount ledger. Grow JSON extension v1 supports full restore. Replacing individual financial stores is blocked while plans exist. See [Grow implementation and UAT](Sulyap-Grow.md). Earlier entries reflect the available historical documentation snapshot.

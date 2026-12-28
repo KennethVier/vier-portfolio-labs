@@ -1,8 +1,10 @@
 export const PESOPILOT_DB_NAME = 'pesopilot'
-export const PESOPILOT_DB_VERSION = 2
+export const PESOPILOT_DB_VERSION = 3
 export const DEFAULT_SETTINGS_ID = 'user-settings'
 
 export const STORE_NAMES = {
+  challenges: "challenges",
+  allocations: "allocations",
   categories: 'categories',
   income: 'income',
   expenses: 'expenses',
@@ -39,4 +41,10 @@ export const pesopilotSchemaV2 = {
   ...pesopilotSchemaV1,
   [STORE_NAMES.savings]: '++id, cutoffId, goalId, date',
   [STORE_NAMES.savingsGoals]: '++id, status, priority, targetDate',
+}
+
+export const pesopilotSchemaV3 = {
+  ...pesopilotSchemaV2,
+  challenges: 'id, status',
+  allocations: 'request, &saving, challenge, &event',
 }

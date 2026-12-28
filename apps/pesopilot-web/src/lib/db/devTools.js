@@ -1,5 +1,5 @@
 import { db } from './dexie.js'
-import { APPROVED_STORE_NAMES, pesopilotSchemaV1 } from './schema.js'
+import { APPROVED_STORE_NAMES, pesopilotSchemaV3 } from './schema.js'
 import { seedDatabase } from './seed.js'
 
 export async function clearDatabase() {
@@ -29,7 +29,7 @@ export async function verifyDatabase() {
     isOpen: db.isOpen(),
     version: db.verno,
     stores: existingStoreNames,
-    schema: pesopilotSchemaV1,
+    schema: pesopilotSchemaV3,
     missingStores,
     unexpectedStores,
     isValid:

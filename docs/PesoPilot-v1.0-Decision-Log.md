@@ -465,3 +465,8 @@ If a change is not recorded:
 It should be assumed unofficial.
 
 - **ADR-015 addendum (PR #13 review):** AI budget reservation uses full-request UTF-8-byte input bound + independent output and thinking reservation, fail-closed; JDBC TLS policy is strict allow-list parsing (only sslmode=verify-full + sslrootcert to a valid CA file).
+
+
+## Sulyap Personal · Grow amendment
+
+Use versioned local plans and sparse overrides with stable sequence or ledger IDs. Allocate each ledger record once. The Horizon estimate covers all active plans together. No bank transfer or AI action occurs. See [Grow implementation and UAT](Sulyap-Grow.md). Earlier entries reflect the available historical documentation snapshot.

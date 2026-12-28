@@ -1,3 +1,4 @@
+import { Grow } from "@/features/grow/Grow.jsx"
 import { useEffect, useState } from 'react'
 
 import {
@@ -47,6 +48,7 @@ export function SavingsPage() {
     saveSavings,
     savings,
     savingsKpis,
+    loadSavings,
     setEditingSavings,
     updateFilters,
   } = useSavings()
@@ -92,7 +94,7 @@ export function SavingsPage() {
     <div className="space-y-3 lg:space-y-6">
       <PageHeader
         title={compact ? "Savings" : "Savings Strategy"}
-        description={compact ? "See what you have set aside and record new savings." : "Allocating intelligence to long-term wealth assets."}
+        description={compact ? "See what you have set aside and record new savings." : "Small steps make a difference."}
         actions={
           <Button type="button" onClick={openGeneralSavingsForm}>
             <span className="material-symbols-outlined text-lg">add</span>
@@ -135,6 +137,7 @@ export function SavingsPage() {
         />
       </KpiGrid>
       </MobileDisclosure>
+      <Grow reload={loadSavings} />
 
       {error ? <ErrorState title="Unable to process savings" message={error} /> : null}
 

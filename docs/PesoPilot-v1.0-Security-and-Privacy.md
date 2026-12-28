@@ -272,3 +272,8 @@ Users should be able to confidently say:
 ```txt
 My financial data stays under my control.
 ```
+
+
+## Sulyap Personal · Grow amendment
+
+Grow stays local. Device reminders require an explicit opt-in, use generic text and avoid exact alarms. Treat JSON backups as sensitive. No Grow data is sent to a new service. See [Grow implementation and UAT](Sulyap-Grow.md). Earlier entries reflect the available historical documentation snapshot.

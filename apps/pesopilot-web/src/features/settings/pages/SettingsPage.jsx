@@ -441,7 +441,7 @@ function DataManagementSection({
         <div className="overflow-hidden rounded border border-outline-variant">
           <DataActionRow
             title="Export Data"
-            description="Download a JSON backup containing current local Sulyap records as-is."
+            description="Download a JSON backup containing current local Sulyap records. Restore the full backup to keep challenges linked to the right records."
             actions={
               <Button onClick={onExport} disabled={isSaving} variant="secondary">
                 <span className="material-symbols-outlined text-sm">download</span>

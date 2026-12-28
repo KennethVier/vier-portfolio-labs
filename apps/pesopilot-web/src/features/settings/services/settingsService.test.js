@@ -1186,7 +1186,7 @@ describe('settingsService', () => {
         expect(result.committed).toBe(true)
         expect(result.syncWarning).toBe('Simulated Zustand Sync Failure')
         expect(result.settings).toBeDefined()
-        expect(result.importedStores).toHaveLength(13)
+        expect(result.importedStores).toHaveLength(15)
 
         // Assert database records: imported records remain present, old records removed
         const expenses = await expenseRepository.findAll()
@@ -1389,17 +1389,17 @@ describe('settingsService', () => {
       })
 
       // 14 total store keys in the backup file
-      expect(Object.keys(backupWithUnknown.stores)).toHaveLength(14)
+      expect(Object.keys(backupWithUnknown.stores)).toHaveLength(16)
 
       // Participating recognized stores must count exactly 13
       const participatingStoreCount = Object.keys(backupWithUnknown.stores).filter(
         (storeName) => APPROVED_STORE_NAMES.includes(storeName),
       ).length
-      expect(participatingStoreCount).toBe(13)
+      expect(participatingStoreCount).toBe(15)
 
       // Service imports only the 13 approved stores and ignores unknown
       const result = await settingsService.importBackupData(backupWithUnknown)
-      expect(result.importedStores).toHaveLength(13)
+      expect(result.importedStores).toHaveLength(15)
       expect(result.importedStores).not.toContain('experimental_future_store')
       expect(result.importedStores).toEqual(
         expect.arrayContaining([...APPROVED_STORE_NAMES]),
@@ -2325,6 +2325,7 @@ describe('Committed import synchronization regressions', () => {
   async function populatedBackup() {
     await seedDatabase()
     for (const name of APPROVED_STORE_NAMES) {
+      if (["challenges", "allocations"].includes(name)) continue // Grow links require real records, exercised in grow/service.test.js
       if (!(await db.table(name).count())) {
         await db.table(name).put({ id: 1, amount: 100, marker: name })
       }
@@ -2335,7 +2336,7 @@ describe('Committed import synchronization regressions', () => {
     return { app: 'PesoPilot', version: 1, stores }
   }
 
-  it('guards failed settings read after selective commit and preserves all 13 stores', async () => {
+  it('guards failed settings read after selective commit and preserves all 15 stores', async () => {
     const backup = await populatedBackup()
     const before = await snapshotAllStores()
     // Partial ledger restores now read the separate Horizon record atomically.
@@ -2357,7 +2358,7 @@ describe('Committed import synchronization regressions', () => {
       expect(getSpy.mock.calls).toEqual([['horizon-plan-v1'], ['user-settings']])
       expect(writeSpy).toHaveBeenCalledTimes(1)
       expect(await snapshotAllStores()).toEqual({ ...before, expenses: [replacement] })
-      expect(APPROVED_STORE_NAMES).toHaveLength(13)
+      expect(APPROVED_STORE_NAMES).toHaveLength(15)
     } finally {
       getSpy.mockRestore()
       writeSpy.mockRestore()

@@ -1119,3 +1119,8 @@ This document is approved only if it remains aligned with:
 * design.md
 
 Any frontend implementation that conflicts with those documents must be corrected.
+
+
+## Sulyap Personal · Grow amendment
+
+Savings mounts the Grow views. React Hook Form and Zod drive setup. Dexie live queries refresh derived views. The optional Home reminder links back to Savings. Only the native shell subscribes to device scheduling. See [Grow implementation and UAT](Sulyap-Grow.md). Earlier entries reflect the available historical documentation snapshot.

@@ -1,3 +1,4 @@
+import { validateGrow } from '@/features/grow/model.js'
 import { HORIZON_PLAN_ID, validatePlan, invalidatePlanAfterPartialImport } from '@/features/horizon/services/horizonModel.js'
 import { useSettingsStore } from '@/app/settingsStore.js'
 import { db } from '@/lib/db/dexie.js'
@@ -200,6 +201,7 @@ export async function buildBackupData() {
   return {
     app: 'PesoPilot',
     version: SETTINGS_BACKUP_VERSION,
+    growVersion: 1,
     exportedAt: nowIso(),
     stores,
   }
@@ -267,6 +269,8 @@ export function validateBackupData(backupData, options = {}) {
     throw new Error('Invalid backup file. Missing stores object.')
   }
 
+  const legacy = backupData.growVersion === undefined && !('challenges' in backupData.stores || 'allocations' in backupData.stores)
+  if (backupData.growVersion !== undefined && backupData.growVersion !== 1) throw new Error('Unsupported Grow backup version.')
   const recognizedStores = Object.keys(backupData.stores).filter((storeName) =>
     APPROVED_STORE_NAMES.includes(storeName),
   )
@@ -309,7 +313,7 @@ export function validateBackupData(backupData, options = {}) {
 
   if (mode === IMPORT_MODES.FULL) {
     const missingStores = APPROVED_STORE_NAMES.filter(
-      (storeName) => !Array.isArray(backupData.stores[storeName]),
+      (storeName) => !(legacy && ['challenges', 'allocations'].includes(storeName)) && !Array.isArray(backupData.stores[storeName]),
     )
     if (missingStores.length > 0) {
       throw new Error(
@@ -358,6 +362,9 @@ export function validateBackupData(backupData, options = {}) {
   }
 
   const selected = mode === IMPORT_MODES.FULL ? APPROVED_STORE_NAMES : (options.selectedStores || options.stores || recognizedStores)
+  if (selected.includes('challenges') || selected.includes('allocations')) {
+    validateGrow(backupData.stores)
+  }
   if (selected.includes(STORE_NAMES.settings)) {
     const plans = (backupData.stores.settings ?? []).filter(record => record.id === HORIZON_PLAN_ID)
     if (plans.length > 1) throw new Error('Invalid backup: duplicate Horizon plans.')
@@ -439,7 +446,14 @@ export async function importBackupData(backupData, options = {}) {
   const transactionTables = partialFinancialImport && !targetStoreNames.includes(STORE_NAMES.settings)
     ? [...targetTables, db.settings] : targetTables
 
-  await db.transaction('rw', transactionTables, async () => {
+  await db.transaction('rw', [...new Set([...transactionTables, db.challenges])], async () => {
+    if (mode === IMPORT_MODES.SELECTIVE) {
+      const grow = ['challenges', 'allocations']
+      const touchesLedger = ['income', 'expenses', 'savings'].some(name => targetStoreNames.includes(name))
+      if (grow.some(name => targetStoreNames.includes(name)) || (touchesLedger && await db.challenges.count())) {
+        throw new Error('Use full restore to keep Grow records and their original ledger IDs together.')
+      }
+    }
     const priorPlan = partialFinancialImport ? await db.settings.get(HORIZON_PLAN_ID) : null
     // 1. Clear target tables only
     await Promise.all(targetTables.map((table) => table.clear()))
