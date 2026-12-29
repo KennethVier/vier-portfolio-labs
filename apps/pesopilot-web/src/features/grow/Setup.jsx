@@ -55,13 +55,15 @@ export function Library({ data, choose, money }) {
                     onClick={() => choose(t.type)}
                   >
                     <span className="eyebrow">
-                      {t.step !== '0' && !c.reverse
-                        ? 'Increasing commitment'
-                        : variable.includes(t.type) || t.freq === 'anytime'
-                          ? 'Flexible'
-                          : t.type === 'fixed'
-                            ? 'Easy to start'
-                            : 'Consistent'}
+                      {t.type === 'starter'
+                        ? 'Easy to start'
+                        : t.step !== '0' && !c.reverse
+                          ? 'Increasing commitment'
+                          : variable.includes(t.type) || t.freq === 'anytime'
+                            ? 'Flexible'
+                            : t.type === 'fixed'
+                              ? 'Easy to start'
+                              : 'Consistent'}
                     </span>
                     <h3>{t.name}</h3>
                     <small>{t.description}</small>

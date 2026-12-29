@@ -8,7 +8,7 @@ This addendum covers Personal only. The [approved specification](Sulyap-Grow-Imp
 
 ## Using Grow
 
-Open Savings and choose Explore. Adjust a template, check the preview and choose Start challenge. The regular Savings total follows the current period or month. The two active previews show lifetime progress. View all includes paused, finished and archived challenges. Use the tracker to choose a particular step. Record contribution lets you change the amount or link a previously unallocated record. Extra savings stays separate from individual steps. Edit or delete the underlying record in Savings history. Deleting removes the associated link. Ordinary ledger search, pagination and filter sheets remain available.
+Open Savings and choose Explore. Adjust a template, check the preview and choose Start challenge. The regular Savings total follows the current period or month. The active previews (one on compact screens, up to two on desktop) show lifetime progress. View all includes paused, finished and archived challenges. Use the tracker to choose a particular step. Record contribution lets you change the amount or link a previously unallocated record. Extra savings stays separate from individual steps. Edit or delete the underlying record in Savings history. Deleting removes the associated link. Ordinary ledger search, pagination and filter sheets remain available.
 
 The main Savings and report calculations still use the original ledger. There is no withdrawal or negative transaction feature here. No-spend check-ins never move money. Only discretionary habits are offered. Use the purpose and notes to describe the intended habit. Essentials take priority.
 
@@ -43,8 +43,14 @@ Run npm ci, npm run test -- --maxWorkers=2, npm run lint, npm run build and npm 
 
 On Windows extract the standalone UAT package and run the included PowerShell script with JDK 21, Node 22+ and Android SDK 36. It builds a debug APK, checks the application ID and signature, and outputs SHA256.txt. Keep the existing debug key and export a backup before updating. Stop on signing conflict and preserve local data. Native acceptance requires a physical installation, safe areas, keyboard and Back behavior, offline restart, update migration, restore, permission denial, opt-in, cancellation and time-zone changes. iOS compilation needs macOS and Xcode. The older Spring gateway does not establish the mobile Horizon signal contract. Keep VITE_HORIZON_AI_ENABLED=false and leave cloud credentials unset.
 
-## Local verification
+## Initial implementation verification
 
 Recovered baseline passed 1,211 tests in 118 files. Final run passed 1,251 in 121 files with no skips. All 27 engine tests passed separately under Asia/Manila and America/New_York. Lint, production build and Capacitor Android and iOS sync passed. The bundle has a large-chunk warning. The Chromium run created all twelve templates, exercised partial savings, linking, pause, month selection and no-spend, and measured the board at 320, 360, 390, 430, 768 and 1440 CSS pixels. No horizontal overflow was detected in the measured containers. These checks do not certify every screen or accessibility technology.
 
-The dependency audit returned seven advisories including a critical cross-spawn finding in Windows tooling. Review and remediate before distribution. This checkout lacks Android SDK 36 and Xcode. Native runtime and Windows build remain unverified.
+The initial audit identified seven affected packages, including cross-spawn in Windows tooling. See the acceptance update below. This checkout lacks Android SDK 36 and Xcode. Native runtime and Windows build remain unverified.
+
+## Independent acceptance update
+
+The acceptance run passed 1,272 tests in 122 files, including 21 new adversarial cases. Each of two time zones passed all 61 Grow tests. Both npm audits reported zero remaining advisories after targeted dependency updates and the move to Capacitor CLI 8.7.2. Build, lint and Android and iOS sync passed. Platform compilation, signing, installation, real notifications, hardware keyboards and assistive technology remain device acceptance items.
+
+Reactive reads use readCurrentCutoff, leaving period changes to existing lifecycle operations. For amount goals, suggestions and combined estimates stop at the remaining target even after extra contributions. A step retains its full unfunded amount. Board growth uses funded amounts capped per tile, and every tile must be filled to complete. Unreviewable source movements are hidden when Horizon cannot load. Restore rejects future-dated linked savings and future habit check-ins. Check the local date before restoring. Inexact jobs keep their original time when delayed. Dismissal suppresses the day's competing reminders.

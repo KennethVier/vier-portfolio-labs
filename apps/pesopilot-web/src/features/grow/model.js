@@ -67,7 +67,13 @@ export function validatePlan(plan) {
   for (const [id, e] of Object.entries(p.edits)) {
     check(sourceId(id) && (dynamic || Number(id) <= rows.length))
     check(!e.date || (e.date >= c.start && !boards.includes(c.type)))
-    check(!e.done || (c.type === 'habit' && !e.skip))
+    check(
+      !e.done ||
+        (c.type === 'habit' &&
+          !e.skip &&
+          (e.date ?? rows[Number(id) - 1].date) <= localDate()),
+      'A check-in needs an elapsed or current day.',
+    )
     check(!e.cents || (!dynamic && c.type !== 'habit'))
   }
   check(
@@ -124,7 +130,7 @@ export function validateGrow({
       'No-spend check-ins cannot store money.',
     )
     check(
-      p && eligible(records.get(a.saving), p, '9999-12-31'),
+      p && eligible(records.get(a.saving), p),
       'Missing or invalid linked savings.',
     )
     const dynamic = events.includes(p.config.type)
@@ -167,10 +173,10 @@ export function progress(p, ledger, today = localDate()) {
         .filter(
           (r) =>
             eligible(r, p, today) &&
-            (!ledger.movements ||
-              ledger.movements.get(
-                (t === 'income' ? 'income' : 'expense') + ':' + r.id,
-              ) === 'count'),
+            ledger.movements &&
+            ledger.movements.get(
+              (t === 'income' ? 'income' : 'expense') + ':' + r.id,
+            ) === 'count',
         )
         .map((r) => ({
           id: String(r.id),
@@ -216,6 +222,13 @@ export function progress(p, ledger, today = localDate()) {
   })
   const total = sum(history.map((r) => r.cents)),
     goal = dynamic ? 0 : sum(rows.map((r) => r.cents))
+  // Preserve the full step balance. Extras reduce the suggestion only.
+  const capped = goal > 0 && !boards.includes(t)
+  const outstanding = capped ? Math.max(0, goal - total) : null
+  for (const r of rows) {
+    r.unfunded = r.remaining
+    if (capped) r.remaining = Math.min(r.remaining, outstanding)
+  }
   const done = rows.filter((r) => r.complete).length
   const open = rows
     .filter((r) => !r.resolved)
@@ -242,9 +255,10 @@ export function progress(p, ledger, today = localDate()) {
     }
   const reached =
     habit || boards.includes(t) ? done === rows.length : !!goal && total >= goal
-  const ratio =
-    habit || boards.includes(t)
-      ? done / rows.length
+  const ratio = habit
+    ? done / rows.length
+    : boards.includes(t)
+      ? sum(rows.map((r) => Math.min(r.paid, r.cents))) / goal
       : goal
         ? Math.min(1, total / goal)
         : Math.min(0.99, days.size / 30)
@@ -272,6 +286,7 @@ export function progress(p, ledger, today = localDate()) {
     rows,
     history,
     total,
+    outstanding,
     goal,
     done,
     next,
@@ -285,7 +300,9 @@ export function progress(p, ledger, today = localDate()) {
     reached,
     active: p.status === 'Active' && !reached,
     summary: reached
-      ? 'Goal reached'
+      ? habit
+        ? 'Check-ins completed'
+        : 'Goal reached'
       : p.status === 'Completed'
         ? 'Finished by you'
         : !dynamic && !open.length
@@ -305,12 +322,15 @@ export function guidance(plans, ctx, period, today) {
           p.config.start <= targetDate,
       )
       .map((p) =>
-        sum(
-          p.open
-            .filter((r) =>
-              r.date ? r.date >= today && r.date <= targetDate : r === p.next,
-            )
-            .map((r) => r.remaining),
+        Math.min(
+          p.outstanding ?? Number.MAX_SAFE_INTEGER,
+          sum(
+            p.open
+              .filter((r) =>
+                r.date ? r.date >= today && r.date <= targetDate : r === p.next,
+              )
+              .map((r) => r.remaining),
+          ),
         ),
       ),
   )

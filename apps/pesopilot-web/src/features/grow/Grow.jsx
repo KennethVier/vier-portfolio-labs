@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { liveQuery } from 'dexie'
 import { App } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
+import { useCompactViewport } from '@/components/layout/useCompactViewport'
 import { Link } from 'react-router-dom'
 import { defaults } from './engine'
 import { reminder } from './model'
@@ -76,6 +77,7 @@ function Sheet({ page, go, children, busy }) {
   const ref = useRef()
   useEffect(() => {
     const el = ref.current
+    const opener = document.activeElement
     const listener =
       Capacitor.getPlatform() === 'android' &&
       App.addListener('backButton', () =>
@@ -84,6 +86,7 @@ function Sheet({ page, go, children, busy }) {
     el.showModal()
     return () => {
       el.close()
+      if (opener?.isConnected) opener.focus()
       if (listener) listener.then((handle) => handle.remove())
     }
   }, [])
@@ -123,6 +126,7 @@ const format = (currency) => {
   return (cents) => fmt.format(cents / 100)
 }
 export function Grow({ reload }) {
+  const previewLimit = useCompactViewport() ? 1 : 2
   const data = useGrow()
   const [page, setPage] = useState(''),
     [id, setId] = useState(''),
@@ -234,14 +238,14 @@ export function Grow({ reload }) {
       </div>
       <Nudge data={data} open={open} />
       {data.active.length ? (
-        cards(data.active.slice(0, 2))
+        cards(data.active.slice(0, previewLimit))
       ) : (
         <div className="wash">
           <h3>Small steps make a difference.</h3>
           <p>Choose a challenge or keep saving at your own pace.</p>
         </div>
       )}
-      {data.plans.length > Math.min(2, data.active.length) && (
+      {data.plans.length > Math.min(previewLimit, data.active.length) && (
         <button onClick={() => go('all')}>
           View all challenges · {data.plans.length}
         </button>

@@ -138,6 +138,11 @@ export function Contribution({ p, data, money, row, run, busy }) {
     },
   })
   const existing = watch('existing')
+  const earliest =
+    events.includes(p.config.type) && row ? row.original : p.config.start
+  const available = data.free.filter(
+    (r) => eligible(r, p) && r.date >= earliest,
+  )
   return (
     <form
       className="stack"
@@ -165,21 +170,26 @@ export function Contribution({ p, data, money, row, run, busy }) {
             money(row.remaining)
           : 'Extra savings · No automatic allocation'}
       </p>
+      {['Shortfall', 'Limited room', 'Reconciliation needed'].includes(
+        data.guide.status,
+      ) && (
+        <aside className="warning">
+          {data.guide.status} · You can save less or wait. Record only what you
+          have set aside.
+        </aside>
+      )}
       <label>
         How to record
         <select {...register('existing')}>
           <option value="">Create new savings record</option>
-          {data.free
-            .filter((r) => eligible(r, p))
-            .map((r) => (
-              <option key={r.id} value={r.id}>
-                Link #{r.id} · {r.date} · {money(positive(r.amount))} ·{' '}
-                {r.source}
-              </option>
-            ))}
+          {available.map((r) => (
+            <option key={r.id} value={r.id}>
+              Link #{r.id} · {r.date} · {money(positive(r.amount))} · {r.source}
+            </option>
+          ))}
         </select>
       </label>
-      {!data.free.some((r) => eligible(r, p)) && (
+      {!available.length && (
         <small>No eligible existing savings to link yet.</small>
       )}
       {!existing && (
@@ -193,7 +203,7 @@ export function Contribution({ p, data, money, row, run, busy }) {
             <input
               type="date"
               required
-              min={p.config.start}
+              min={earliest}
               max={data.today}
               {...register('date')}
             />
@@ -274,7 +284,7 @@ function Tracker({ p, selected, select, money, today }) {
               setPage(0)
             }}
           >
-            {['All', 'Available', 'Completed'].map((m) => (
+            {['All', 'Open', 'Completed'].map((m) => (
               <option key={m}>{m}</option>
             ))}
           </select>
@@ -288,6 +298,15 @@ function Tracker({ p, selected, select, money, today }) {
         {rows.slice(index * size, (index + 1) * size).map((r) => (
           <button
             key={r.id}
+            aria-label={[
+              (r.date || 'Step') + ' #' + r.id,
+              r.label,
+              r.cents ? money(r.cents) : '',
+              r.state,
+              r.original !== r.date ? 'Rescheduled' : '',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
             aria-pressed={selected?.id === r.id}
             className={
               'tile ' +
@@ -525,7 +544,7 @@ export function Detail({ p, data, money, run, busy, contribute }) {
                 )}
                 {!habit && (
                   <p>
-                    {money(r.paid)} of {money(r.cents)} · {money(r.remaining)}{' '}
+                    {money(r.paid)} of {money(r.cents)} · {money(r.unfunded)}{' '}
                     open
                   </p>
                 )}

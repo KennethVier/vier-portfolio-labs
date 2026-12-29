@@ -16,18 +16,26 @@ export async function enableDevice(plugin = LocalNotifications) {
   }
 }
 // Reserve one identifier per local day, independent of financial data and plan count.
-export function upcoming(plans, now = new Date()) {
+export function upcoming(plans, now = new Date(), pending = []) {
   const list = []
   for (let i = 0; i < 7; i++) {
     const day = shiftDate(localDate(now), i)
+    if (plans.some((p) => p.dismissed === day)) continue
     const times = plans
       .filter((p) => p.config.native && reminder([p], day, '23:59'))
       .map((p) => new Date(day + 'T' + p.config.reminder + ':00'))
-      .filter((at) => at > now)
       .sort((a, b) => a - b)
-    if (times.length)
+    const id = 700000000 + Number(day.replaceAll('-', ''))
+    // OS inexact alarms may arrive late. Never replace or cancel an unchanged due job on a minute tick.
+    if (
+      times.length &&
+      (times[0] > now ||
+        pending.some(
+          (n) => n.id === id && n.extra?.growAt === times[0].getTime(),
+        ))
+    )
       list.push({
-        id: 700000000 + Number(day.replaceAll('-', '')),
+        id,
         title: 'Sulyap',
         body: 'Ready for a little progress today?',
         isExactNotification: false,
@@ -48,7 +56,7 @@ export async function reconcile(
   const wanted =
     plans.some((p) => p.config.native) &&
     (await plugin.checkPermissions()).display === 'granted'
-      ? upcoming(plans, now)
+      ? upcoming(plans, now, pending)
       : []
   const matches = (a, b) => a.id === b.id && a.extra?.growAt === b.extra?.growAt
   const cancel = pending

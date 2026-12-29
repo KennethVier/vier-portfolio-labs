@@ -61,8 +61,8 @@ const tables = [
 ]
 export async function snapshot() {
   const today = localDate()
-  const period = await cutoffService.findCurrentCutoff()
   return db.transaction('r', tables, async () => {
+    const period = await cutoffService.readCurrentCutoff(today)
     const data = await ledger(today)
     const plans = (await db.challenges.toArray())
       .sort((a, b) => b.created.localeCompare(a.created))
