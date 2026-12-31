@@ -19,7 +19,7 @@ export default function HeroContent() {
       </h1>
 
       <p className="max-w-2xl font-body-lg text-base leading-7 text-on-surface-variant sm:text-lg sm:leading-8">
-        I’m Kenneth Vier Cerrado, an AWS Certified AI Practitioner. I build card payment services with Java and Spring Boot, and local-first apps with React and TypeScript.
+        I’m Kenneth Vier Cerrado. I build card payment services with Java and Spring Boot, and local-first apps with React and TypeScript.
       </p>
 
       <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center">
