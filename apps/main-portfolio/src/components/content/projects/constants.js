@@ -21,7 +21,7 @@ export const PROJECTS = [
       "React + TypeScript"
     ],
     highlights: [
-      "Structured the backend into explicit API, application, domain, port, and infrastructure boundaries.",
+      "Built a study studio that tracks misconceptions and schedules follow-up reviews after one, three and seven days.",
       "Implemented durable PDF ingestion with page-level persistence, progress tracking, retries, failure classification, and recovery safeguards.",
       "Built quality gates across unit, persistence integration, architecture, frontend, and end-to-end testing."
     ],
@@ -32,38 +32,41 @@ export const PROJECTS = [
   },
   {
     id: 2,
-    title: "PesoPilot Financial OS",
-    eyebrow: "FLAGSHIP · LIVE PRODUCT",
+    title: "Sulyap",
+    eyebrow: "PERSONAL FINANCE · ANDROID UAT",
     number: "02",
     featured: true,
-    description:
-      "A privacy-first personal finance workspace that keeps core expense data on-device and stays usable without an account.",
-    image: "/images/pesopilot.png",
-    alt: "PesoPilot financial dashboard showing health score, cashflow, expenses, and AI insights",
+    description: "Track spending between paydays, budget by pay cycle and choose a savings plan that fits your cash flow.",
     icon: "account_balance_wallet",
-    tags: [
-      "React",
-      "IndexedDB",
-      "Dexie.js",
-      "Zustand",
-      "Zod"
-    ],
+    tags: ["React", "IndexedDB", "Dexie.js", "Zustand", "Zod"],
     highlights: [
-      "Designed a local-first data layer with Dexie repositories and versioned IndexedDB schema foundations.",
-      "Shipped validated expense creation, editing, deletion, search, and combined filtering with no sign-in dependency.",
-      "Defined finance domain boundaries for the remaining income, savings, budget, and explainable AI phases."
+      "Stored transactions on the device so users can log and filter expenses offline without signing in.",
+      "Built 12 savings strategies, including a 365-day challenge with a different deposit each day.",
+      "Ran 61 savings tests in each of two time zones to check how schedules handle dates."
     ],
-    role: "Product architecture, React UI, state management, validation, and local persistence",
-    links: {
-      live: "https://peso-pilot-three.vercel.app/",
-      github: "https://github.com/KennethVier/vier-portfolio-labs/tree/master/apps/pesopilot-web"
-    }
+    role: "Product design, local storage, savings calculations and Android testing"
+  },
+  {
+    id: 9,
+    title: "Hulmaraw",
+    eyebrow: "FITNESS · ANDROID UAT",
+    number: "03",
+    featured: true,
+    description: "A daily training and nutrition log that keeps workout history and meal records on the phone.",
+    icon: "fitness_center",
+    tags: ["Android", "Offline storage", "Nutrition", "Strength training"],
+    highlights: [
+      "Connected portion controls to nutrient totals so users can adjust a meal without entering it again.",
+      "Built workout logging and history views for comparing sessions.",
+      "Combined food and activity records in a daily summary with progress views."
+    ],
+    role: "Mobile interface, training workflows and nutrition tracking"
   },
   {
     id: 3,
     title: "Yomira",
     eyebrow: "FLAGSHIP · AI / MICROSERVICES",
-    number: "03",
+    number: "04",
     featured: true,
     description:
       "Document-driven learning application that extracts PDF content and generates AI-assisted quizzes through independently deployable Spring Boot services.",

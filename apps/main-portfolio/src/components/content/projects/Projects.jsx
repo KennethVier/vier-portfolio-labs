@@ -7,10 +7,9 @@ export default function Projects() {
   return (
     <section className="section-block reveal-section" id="projects">
       <div className="section-intro max-w-3xl">
-        <SectionHeader label="SELECTED ENGINEERING WORK" title="Three systems. Three engineering problems." />
+        <SectionHeader label="SELECTED ENGINEERING WORK" title="Finance, fitness and learning" />
         <p className="font-body-lg text-base leading-7 text-on-surface-variant sm:text-lg sm:leading-8">
-          These projects best show how I reason about architecture, data, reliability, product behavior,
-          and AI integration—not only how the final interface looks.
+          Sulyap and Hulmaraw keep personal records on the device. Hippocampus and Yomira turn uploaded documents into study material.
         </p>
       </div>
 

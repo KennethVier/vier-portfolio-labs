@@ -5,13 +5,13 @@
 export const ABOUT_STATS = [
   {
     id: 1,
-    number: "08+",
+    number: "09",
     label: "Full-Stack Projects",
     color: "text-primary"
   },
   {
     id: 2,
-    number: "03",
+    number: "04",
     label: "Flagship Case Studies",
     color: "text-tertiary"
   }
