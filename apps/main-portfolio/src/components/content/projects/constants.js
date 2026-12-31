@@ -11,8 +11,7 @@ export const PROJECTS = [
     featured: true,
     description:
       "A medical learning platform engineered around reliable source ingestion and a traceable foundation for AI-assisted study workflows.",
-    image: null,
-    alt: "Hippocampus medical learning platform architecture",
+    previews: ["/images/hippocampus.webp"],
     icon: "school",
     tags: [
       "Java 25",
@@ -33,6 +32,7 @@ export const PROJECTS = [
   {
     id: 2,
     title: "Sulyap",
+    previews: ["/images/sulyap-start.webp", "/images/sulyap.webp"],
     eyebrow: "PERSONAL FINANCE · ANDROID UAT",
     number: "02",
     featured: true,
@@ -49,6 +49,7 @@ export const PROJECTS = [
   {
     id: 9,
     title: "Hulmaraw",
+    previews: ["/images/hulmaraw-start.webp", "/images/hulmaraw.webp"],
     eyebrow: "FITNESS · ANDROID UAT",
     number: "03",
     featured: true,

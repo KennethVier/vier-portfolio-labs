@@ -10,7 +10,7 @@ export default function AboutDescription() {
       </p>
 
       <p className="font-body-lg text-base leading-7 text-on-surface-variant sm:text-lg sm:leading-8">
-        I built Sulyap to help me budget between paydays. With Hulmaraw, I can check what I lifted last time and log my next set while I’m at the gym.
+        Outside of work, I like building web and mobile apps from scratch. I enjoy figuring out how the pieces fit together, from the data behind a feature to the way it feels to use it.
       </p>
     </>
   );

@@ -12,6 +12,7 @@ export default function ProjectCard({
   title,
   description,
   image,
+  previews,
   alt,
   icon,
   tags,
@@ -23,7 +24,17 @@ export default function ProjectCard({
   featured = false
 }) {
   return (
-    <GlassPanel className={`project-card group h-full ${featured ? "p-5 sm:p-7 lg:p-10" : "p-5 sm:p-7"}`}>
+    <GlassPanel className={`project-card group h-full ${previews ? "project-illustrated" : ""} ${featured ? "p-5 sm:p-7 lg:p-10" : "p-5 sm:p-7"}`}>
+      {previews && (
+        <figure className="project-preview">
+          {previews.map(src => (
+            <img key={src} src={src} alt="" loading="lazy" decoding="async" />
+          ))}
+          <figcaption className="text-xs text-on-surface-variant">
+            {title} · {previews.length === 1 ? "Prototype preview" : "Android preview"}
+          </figcaption>
+        </figure>
+      )}
       <div className={featured && image ? "grid items-start gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12" : ""}>
         <ProjectImage src={image} alt={alt} featured={featured} />
 
@@ -35,7 +46,7 @@ export default function ProjectCard({
           </div>
         )}
 
-        <ProjectHeader title={title} icon={icon} />
+        <ProjectHeader title={title} icon={previews ? null : icon} />
         <p className={`${featured ? "text-base sm:text-lg" : "text-base"} font-body-md leading-relaxed text-on-surface-variant`}>{description}</p>
 
         {role && (

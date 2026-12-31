@@ -620,3 +620,52 @@ summary:focus-visible {
         scroll-behavior: auto;
     }
 }
+
+.project-illustrated {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+}
+
+.project-preview {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem 4%;
+    width: min(100%, 25rem);
+    margin: 0 auto 1.5rem;
+    text-align: center;
+    background: radial-gradient(ellipse, #22596880, transparent 72%);
+}
+
+.project-preview img {
+    width: 46%;
+    border: 3px solid #25454c;
+    border-radius: 1.15rem;
+    box-shadow: 0 12px 24px #0004;
+}
+
+.project-preview img:only-of-type {
+    width: 100%;
+    border-radius: .7rem;
+}
+
+.project-preview figcaption {
+    width: 100%;
+}
+
+@media (min-width: 900px) {
+    .project-illustrated {
+        display: grid;
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+        gap: 4%;
+        align-items: center;
+    }
+
+    .project-preview {
+        grid-area: 1 / 2;
+        width: 100%;
+        margin: 0;
+    }
+}
