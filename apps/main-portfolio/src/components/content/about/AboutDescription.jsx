@@ -6,22 +6,11 @@ export default function AboutDescription() {
   return (
     <>
       <p className="font-body-lg text-base leading-7 text-on-surface-variant sm:text-lg sm:leading-8">
-        I'm <span className="text-on-surface font-semibold">Kenneth Vier Cerrado</span>, a backend-heavy
-        Software Engineer focused on building reliable products with
-        <span className="text-primary"> Java and Spring Boot</span>,
-        <span className="text-primary"> React and TypeScript</span>, and
-        <span className="text-primary"> PostgreSQL</span>. I care about the engineering details that
-        still matter after the demo works: clear architecture, validation, transactions, testing,
-        security boundaries, maintainability, and predictable system behavior.
+        My name is <span className="text-on-surface font-semibold">Kenneth Vier Cerrado</span>. I started out building React interfaces at LexMeet. At Be Unique, I moved into Java development and automated reports with C#. Today I work on payment systems at NCS Philippines.
       </p>
 
       <p className="font-body-lg text-base leading-7 text-on-surface-variant sm:text-lg sm:leading-8">
-        I also work professionally as <span className="text-on-surface">Kenneth Vier</span>. Across
-        professional delivery work and independent product builds, I keep expanding beyond traditional
-        application development into <span className="text-tertiary">AI-enabled software and agentic workflows</span>
-        — including RAG, document processing, LLM integrations, automation, and AI-assisted engineering.
-        The goal is straightforward: understand the problem deeply, design the right system, and carry it
-        through to a reliable implementation.
+        I built Sulyap to help me budget between paydays. With Hulmaraw, I can check what I lifted last time and log my next set while I’m at the gym.
       </p>
     </>
   );

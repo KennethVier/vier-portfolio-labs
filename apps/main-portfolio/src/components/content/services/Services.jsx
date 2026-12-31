@@ -35,7 +35,7 @@ const CAPABILITIES = [
 export default function Services() {
   return (
     <section className="section-block reveal-section" id="capabilities">
-      <div className="mx-auto max-w-3xl text-center">
+      <div className="section-intro mx-auto max-w-3xl text-center">
         <SectionHeader label="ENGINEERING FOCUS" title="How I approach the system" centered={true} />
         <p className="font-body-lg text-base leading-7 text-on-surface-variant sm:text-lg sm:leading-8">
           I work across the product, but the thread stays consistent: deterministic core behavior,

@@ -9,7 +9,7 @@ export default function AboutContent() {
     return (
         <div className="space-y-7">
             <div>
-                <SectionHeader label="ABOUT KENNETH" title="Engineer first. Always learning beyond the stack." />
+                <SectionHeader label="ABOUT KENNETH" title="How I got into building apps" />
             </div>
 
             <AboutDescription />

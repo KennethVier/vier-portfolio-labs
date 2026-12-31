@@ -15,16 +15,16 @@ export default function HeroContent() {
       </div>
 
       <h1 className="hero-title max-w-4xl font-display-hero text-primary">
-        I engineer software systems that are built to <span className="text-tertiary">keep working.</span>
+        Hi, I’m <span className="text-tertiary">Kenneth Vier.</span>
       </h1>
 
       <p className="max-w-2xl font-body-lg text-base leading-7 text-on-surface-variant sm:text-lg sm:leading-8">
-        I’m Kenneth Vier Cerrado. I build card payment services with Java and Spring Boot, and local-first apps with React and TypeScript.
+        I work mostly on backend services with Java and Spring Boot. Outside work, I build apps for things I do every day, like tracking my spending and logging workouts.
       </p>
 
       <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center">
         <Button
-          label="Explore Flagship Work"
+          label="View Projects"
           href="#projects"
           variant="primary"
           onClick={() => trackEvent('cta_click', { location: 'hero', destination: 'projects' })}
