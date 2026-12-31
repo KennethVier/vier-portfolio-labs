@@ -1,8 +1,8 @@
-import profilePic from "/images/kenneth-halftone.webp";
+import profilePic from "/images/PASSPORT_SIZE_ID_PIC.jpg";
 
 /**
  * ProfileImage
- * Halftone portrait
+ * Profile image with frame and grayscale hover effect
  */
 export default function ProfileImage() {
     return (
@@ -12,12 +12,12 @@ export default function ProfileImage() {
                 </div>
                 <div className="absolute inset-0 bg-surface-container-high rounded-2xl overflow-hidden">
                     <img
-                        className="h-full w-full object-cover object-center"
-                        alt="Halftone portrait of Kenneth Vier Cerrado"
+                        className="h-full w-full object-cover object-top grayscale transition duration-500 group-hover:grayscale-0"
+                        alt="Kenneth Vier Cerrado, Software Engineer"
                         src={profilePic}
                         loading="lazy"
-                        width="768"
-                        height="960"
+                        width="411"
+                        height="531"
                     />
                 </div>
             </div>

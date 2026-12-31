@@ -19,7 +19,7 @@ export default function HeroContent() {
       </h1>
 
       <p className="max-w-2xl font-body-lg text-base leading-7 text-on-surface-variant sm:text-lg sm:leading-8">
-        I work mostly on backend services with Java and Spring Boot. Outside work, I build apps for things I do every day, like tracking my spending and logging workouts.
+        I work mostly on backend services with Java and Spring Boot. Have a project in mind? Let’s build it together.
       </p>
 
       <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center">
